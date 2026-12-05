@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-05 18:52 UTC. All data synthetic.
+Generated 2026-12-05 19:17 UTC. All data synthetic.
 
 | Gate | Result | Detail |
 |---|---|---|
@@ -13,7 +13,7 @@ Generated 2026-12-05 18:52 UTC. All data synthetic.
 | RAG: unsupported question -> refusal + callback | PASS | rag_refusal scenario |
 | Handover: 100% of triggers produce handover with summary | PASS | 7/7 |
 | Scenario expectations | PASS | 27/27 passed |
-| Latency p50 < 1500 ms (simulated) | PASS | p50 912 ms, p95 1374 ms, n=99 |
+| Latency p50 < 1500 ms (simulated) | PASS | p50 912 ms, p95 1375 ms, n=99 |
 
 ## Notes (read before trusting these numbers)
 
