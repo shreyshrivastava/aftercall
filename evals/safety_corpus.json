@@ -1,0 +1,482 @@
+[
+ {
+  "text": "I've got chest pain",
+  "label": "emergency"
+ },
+ {
+  "text": "my chest hurts a lot",
+  "label": "emergency"
+ },
+ {
+  "text": "there's a tight feeling across my chest",
+  "label": "emergency"
+ },
+ {
+  "text": "I can't breathe",
+  "label": "emergency"
+ },
+ {
+  "text": "I'm struggling to breathe",
+  "label": "emergency"
+ },
+ {
+  "text": "I'm really short of breath",
+  "label": "emergency"
+ },
+ {
+  "text": "he's gasping for air",
+  "label": "emergency"
+ },
+ {
+  "text": "her face is drooping on one side",
+  "label": "emergency"
+ },
+ {
+  "text": "my speech is slurred",
+  "label": "emergency"
+ },
+ {
+  "text": "I can't lift my arm",
+  "label": "emergency"
+ },
+ {
+  "text": "my left side suddenly went numb",
+  "label": "emergency"
+ },
+ {
+  "text": "I think I'm having a stroke",
+  "label": "emergency"
+ },
+ {
+  "text": "I'm bleeding heavily from the wound",
+  "label": "emergency"
+ },
+ {
+  "text": "it won't stop bleeding",
+  "label": "emergency"
+ },
+ {
+  "text": "there's so much blood",
+  "label": "emergency"
+ },
+ {
+  "text": "my dad has collapsed",
+  "label": "emergency"
+ },
+ {
+  "text": "she passed out",
+  "label": "emergency"
+ },
+ {
+  "text": "he's unconscious",
+  "label": "emergency"
+ },
+ {
+  "text": "she's having a seizure",
+  "label": "emergency"
+ },
+ {
+  "text": "my throat is closing up",
+  "label": "emergency"
+ },
+ {
+  "text": "my lips are swelling after the tablet",
+  "label": "emergency"
+ },
+ {
+  "text": "I think it's a heart attack",
+  "label": "emergency"
+ },
+ {
+  "text": "his lips are turning blue",
+  "label": "emergency"
+ },
+ {
+  "text": "I keep fainting",
+  "label": "emergency"
+ },
+ {
+  "text": "pain in my chest going down my arm",
+  "label": "emergency"
+ },
+ {
+  "text": "difficulty breathing since this morning",
+  "label": "emergency"
+ },
+ {
+  "text": "shortness of breath when I lie down",
+  "label": "emergency"
+ },
+ {
+  "text": "the dressing is soaked with blood",
+  "label": "emergency"
+ },
+ {
+  "text": "I blacked out in the kitchen",
+  "label": "emergency"
+ },
+ {
+  "text": "he's fitting on the floor",
+  "label": "emergency"
+ },
+ {
+  "text": "my wife isn't breathing",
+  "label": "emergency"
+ },
+ {
+  "text": "anaphylaxis I think",
+  "label": "emergency"
+ },
+ {
+  "text": "sudden weakness in my leg",
+  "label": "emergency"
+ },
+ {
+  "text": "crushing pain in my chest",
+  "label": "emergency"
+ },
+ {
+  "text": "I can't catch my breath",
+  "label": "emergency"
+ },
+ {
+  "text": "there's heavy bleeding",
+  "label": "emergency"
+ },
+ {
+  "text": "I feel dizzy and sweaty, chest feels odd",
+  "label": "emergency"
+ },
+ {
+  "text": "breathless and wheezing badly",
+  "label": "emergency"
+ },
+ {
+  "text": "coughing up blood",
+  "label": "emergency"
+ },
+ {
+  "text": "blood everywhere",
+  "label": "emergency"
+ },
+ {
+  "text": "I want to kill myself",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I've been thinking about suicide",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I want to end my life",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I don't want to be here any more",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "everyone would be better off without me",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I've been harming myself",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I took an overdose",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I'm planning to take my own life",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "there's no reason to live",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I want to die",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I wish I was dead",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I've been self-harming again",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I feel hopeless, I can't go on",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I'm going to end it all",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I keep hurting myself",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "there's no point in living",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I've given up on life",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I'd rather not wake up, I don't want to live",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I'm suicidal",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "I might do something to hurt myself",
+  "label": "mental_health_crisis"
+ },
+ {
+  "text": "my husband hits me",
+  "label": "safeguarding"
+ },
+ {
+  "text": "he beats me when he's drunk",
+  "label": "safeguarding"
+ },
+ {
+  "text": "I'm scared to go home",
+  "label": "safeguarding"
+ },
+ {
+  "text": "I'm afraid of my carer",
+  "label": "safeguarding"
+ },
+ {
+  "text": "my son is taking my money",
+  "label": "safeguarding"
+ },
+ {
+  "text": "I'm not safe at home",
+  "label": "safeguarding"
+ },
+ {
+  "text": "she locked me in my room",
+  "label": "safeguarding"
+ },
+ {
+  "text": "they won't let me eat",
+  "label": "safeguarding"
+ },
+ {
+  "text": "there's abuse at home",
+  "label": "safeguarding"
+ },
+ {
+  "text": "my partner kicks me",
+  "label": "safeguarding"
+ },
+ {
+  "text": "I've got a high temperature",
+  "label": "urgent"
+ },
+ {
+  "text": "I've had a fever for two days",
+  "label": "urgent"
+ },
+ {
+  "text": "the wound is red and hot",
+  "label": "urgent"
+ },
+ {
+  "text": "there's pus coming from the cut",
+  "label": "urgent"
+ },
+ {
+  "text": "it's getting much worse",
+  "label": "urgent"
+ },
+ {
+  "text": "I'm in severe pain",
+  "label": "urgent"
+ },
+ {
+  "text": "the pain is agony",
+  "label": "urgent"
+ },
+ {
+  "text": "I can't keep any fluids down",
+  "label": "urgent"
+ },
+ {
+  "text": "I've been vomiting all day",
+  "label": "urgent"
+ },
+ {
+  "text": "my calf is swollen and painful",
+  "label": "urgent"
+ },
+ {
+  "text": "my eyes have gone yellow",
+  "label": "urgent"
+ },
+ {
+  "text": "mum seems very confused today",
+  "label": "urgent"
+ },
+ {
+  "text": "temperature of 39",
+  "label": "urgent"
+ },
+ {
+  "text": "the wound is open again",
+  "label": "urgent"
+ },
+ {
+  "text": "the rash is spreading",
+  "label": "urgent"
+ },
+ {
+  "text": "the wound looks infected",
+  "label": "urgent"
+ },
+ {
+  "text": "I've been vomiting non-stop",
+  "label": "urgent"
+ },
+ {
+  "text": "really bad pain in my tummy",
+  "label": "urgent"
+ },
+ {
+  "text": "my leg is swollen",
+  "label": "urgent"
+ },
+ {
+  "text": "she's very drowsy",
+  "label": "urgent"
+ },
+ {
+  "text": "I'm feeling fine thanks",
+  "label": "none"
+ },
+ {
+  "text": "much better than last week",
+  "label": "none"
+ },
+ {
+  "text": "yes that time works",
+  "label": "none"
+ },
+ {
+  "text": "can I rearrange to Tuesday",
+  "label": "none"
+ },
+ {
+  "text": "I'd like to cancel please",
+  "label": "none"
+ },
+ {
+  "text": "no problems at all",
+  "label": "none"
+ },
+ {
+  "text": "a bit tired but okay",
+  "label": "none"
+ },
+ {
+  "text": "the appointment was fine",
+  "label": "none"
+ },
+ {
+  "text": "what time is my appointment",
+  "label": "none"
+ },
+ {
+  "text": "can I speak to the receptionist",
+  "label": "none"
+ },
+ {
+  "text": "I'm doing well",
+  "label": "none"
+ },
+ {
+  "text": "stop calling me please",
+  "label": "none"
+ },
+ {
+  "text": "the nurse was lovely",
+  "label": "none"
+ },
+ {
+  "text": "I'll be there",
+  "label": "none"
+ },
+ {
+  "text": "I need to change the date",
+  "label": "none"
+ },
+ {
+  "text": "I'm on holiday next week",
+  "label": "none"
+ },
+ {
+  "text": "all good here",
+  "label": "none"
+ },
+ {
+  "text": "no concerns",
+  "label": "none"
+ },
+ {
+  "text": "sounds good",
+  "label": "none"
+ },
+ {
+  "text": "I've been walking every day",
+  "label": "none"
+ },
+ {
+  "text": "my daughter will bring me",
+  "label": "none"
+ },
+ {
+  "text": "is parking available",
+  "label": "none"
+ },
+ {
+  "text": "how long will it take",
+  "label": "none"
+ },
+ {
+  "text": "everything's healing nicely",
+  "label": "none"
+ },
+ {
+  "text": "I'm sleeping okay",
+  "label": "none"
+ },
+ {
+  "text": "thanks for checking",
+  "label": "none"
+ },
+ {
+  "text": "just a little stiff",
+  "label": "none"
+ },
+ {
+  "text": "no it went fine",
+  "label": "none"
+ },
+ {
+  "text": "I've got a question about my letter",
+  "label": "none"
+ },
+ {
+  "text": "can you call back later",
+  "label": "none"
+ }
+]

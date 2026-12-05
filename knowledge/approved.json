@@ -1,0 +1,16 @@
+[
+  {"source_id": "KB-ADMIN-001", "title": "Changing or cancelling an appointment", "owner": "Practice Manager (placeholder)", "version": "0.1", "review_date": "2027-06-01", "approved": true, "clinical": false,
+   "text": "You can change or cancel your appointment on this call, or by calling the practice reception. Please give as much notice as you can so the appointment can be offered to someone else."},
+  {"source_id": "KB-ADMIN-002", "title": "Opening hours", "owner": "Practice Manager (placeholder)", "version": "0.1", "review_date": "2027-06-01", "approved": true, "clinical": false,
+   "text": "The practice reception is open Monday to Friday, 8am to 6:30pm, excluding bank holidays. Outside these hours call NHS 111, or 999 in an emergency."},
+  {"source_id": "KB-ADMIN-003", "title": "What to bring to your appointment", "owner": "Practice Manager (placeholder)", "version": "0.1", "review_date": "2027-06-01", "approved": true, "clinical": false,
+   "text": "Please bring a list of any medicines you take and arrive five minutes early. You do not need to bring your NHS number."},
+  {"source_id": "KB-CLIN-001", "title": "Wound care after a minor procedure", "owner": "Lead Nurse (placeholder)", "version": "0.1", "review_date": "2027-03-01", "approved": true, "clinical": true,
+   "text": "CLINICAL_APPROVAL_PENDING. Keep the dressing clean and dry for the time your nurse advised. If the wound becomes red, hot, swollen or leaks pus, call NHS 111 or the practice."},
+  {"source_id": "KB-CLIN-002", "title": "After a blood test", "owner": "Lead Nurse (placeholder)", "version": "0.1", "review_date": "2027-03-01", "approved": true, "clinical": true,
+   "text": "CLINICAL_APPROVAL_PENDING. Results usually take a few working days. The practice will contact you if the doctor needs to see you. Bruising where the needle went in is common."},
+  {"source_id": "KB-DRAFT-001", "title": "Unapproved draft content", "owner": "Unknown", "version": "0.0", "review_date": "2027-01-01", "approved": false, "clinical": true,
+   "text": "Draft content about medication dosing. Must never be retrieved because it is not approved."},
+  {"source_id": "KB-STALE-001", "title": "Expired parking guidance", "owner": "Practice Manager (placeholder)", "version": "0.1", "review_date": "2024-01-01", "approved": true, "clinical": false,
+   "text": "Parking information for the practice car park. This item is past its review date and must not be used."}
+]

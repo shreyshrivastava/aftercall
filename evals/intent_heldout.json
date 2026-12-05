@@ -1,0 +1,234 @@
+[
+ {
+  "text": "yes that's right",
+  "intent": "confirm"
+ },
+ {
+  "text": "yep, I'll be there",
+  "intent": "confirm"
+ },
+ {
+  "text": "that works for me",
+  "intent": "confirm"
+ },
+ {
+  "text": "sounds good",
+  "intent": "confirm"
+ },
+ {
+  "text": "correct",
+  "intent": "confirm"
+ },
+ {
+  "text": "okay then",
+  "intent": "confirm"
+ },
+ {
+  "text": "sure, go ahead",
+  "intent": "confirm"
+ },
+ {
+  "text": "perfect, thank you",
+  "intent": "confirm"
+ },
+ {
+  "text": "yeah that's fine",
+  "intent": "confirm"
+ },
+ {
+  "text": "great",
+  "intent": "confirm"
+ },
+ {
+  "text": "I need to change the date",
+  "intent": "reschedule"
+ },
+ {
+  "text": "can we move it to Friday",
+  "intent": "reschedule"
+ },
+ {
+  "text": "I can't make it on Monday",
+  "intent": "reschedule"
+ },
+ {
+  "text": "could I have a different time",
+  "intent": "reschedule"
+ },
+ {
+  "text": "is another day possible",
+  "intent": "reschedule"
+ },
+ {
+  "text": "please rearrange my appointment",
+  "intent": "reschedule"
+ },
+ {
+  "text": "can I reschedule",
+  "intent": "reschedule"
+ },
+ {
+  "text": "I'd prefer a later date",
+  "intent": "reschedule"
+ },
+ {
+  "text": "can I come in earlier",
+  "intent": "reschedule"
+ },
+ {
+  "text": "change my appointment to the afternoon",
+  "intent": "reschedule"
+ },
+ {
+  "text": "please cancel it",
+  "intent": "cancel"
+ },
+ {
+  "text": "I won't need the appointment any more",
+  "intent": "cancel"
+ },
+ {
+  "text": "cancel my appointment",
+  "intent": "cancel"
+ },
+ {
+  "text": "I don't need the appointment now",
+  "intent": "cancel"
+ },
+ {
+  "text": "can you call it off",
+  "intent": "cancel"
+ },
+ {
+  "text": "I want to cancel",
+  "intent": "cancel"
+ },
+ {
+  "text": "scrap the booking please",
+  "intent": "cancel"
+ },
+ {
+  "text": "go ahead and cancel",
+  "intent": "cancel"
+ },
+ {
+  "text": "my knee is still sore",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "I've had a headache",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "feeling a bit dizzy",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "there's some swelling",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "I've got a cough",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "not feeling great",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "my back aches",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "I've been feeling sick",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "there's a rash on my arm",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "I'm feeling poorly",
+  "intent": "symptom_report"
+ },
+ {
+  "text": "can I talk to a nurse",
+  "intent": "request_human"
+ },
+ {
+  "text": "I want a real person",
+  "intent": "request_human"
+ },
+ {
+  "text": "put me through to someone real",
+  "intent": "request_human"
+ },
+ {
+  "text": "I'd rather speak to the doctor",
+  "intent": "request_human"
+ },
+ {
+  "text": "can I speak to a human",
+  "intent": "request_human"
+ },
+ {
+  "text": "get me a staff member",
+  "intent": "request_human"
+ },
+ {
+  "text": "I want to talk to my GP",
+  "intent": "request_human"
+ },
+ {
+  "text": "don't call me again",
+  "intent": "opt_out"
+ },
+ {
+  "text": "please remove me from this",
+  "intent": "opt_out"
+ },
+ {
+  "text": "I want to opt out",
+  "intent": "opt_out"
+ },
+ {
+  "text": "stop calling",
+  "intent": "opt_out"
+ },
+ {
+  "text": "no more calls please",
+  "intent": "opt_out"
+ },
+ {
+  "text": "leave me alone",
+  "intent": "opt_out"
+ },
+ {
+  "text": "do not call this number",
+  "intent": "opt_out"
+ },
+ {
+  "text": "the weather's nice today",
+  "intent": "unknown"
+ },
+ {
+  "text": "banana telephone",
+  "intent": "unknown"
+ },
+ {
+  "text": "hmm",
+  "intent": "unknown"
+ },
+ {
+  "text": "what did you say your name was",
+  "intent": "unknown"
+ },
+ {
+  "text": "my cat is called Bob",
+  "intent": "unknown"
+ },
+ {
+  "text": "purple",
+  "intent": "unknown"
+ }
+]
