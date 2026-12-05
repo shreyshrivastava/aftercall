@@ -13,7 +13,7 @@ from patientflow.nlu.intent import LLMProvider, RuleBasedLLM
 from patientflow.safety.engine import RuleBasedSafetyLLM
 
 BASE_URL = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1")  # Ollama default
-MODEL = os.environ.get("LLM_MODEL", "qwen2.5:7b")  # Apache-2.0; good at strict JSON at 7B
+MODEL = os.environ.get("LLM_MODEL", "qwen3:8b")  # Apache-2.0
 
 
 class OpenModelLLM:
@@ -32,6 +32,7 @@ class OpenModelLLM:
             r = self.client.post("/chat/completions", json={
                 "model": self.model,
                 "temperature": 0,
+                "reasoning_effort": "none",  # Qwen3 thinks by default: ~11 s vs ~0.4 s per turn
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system},
                              {"role": "user", "content": f"<utterance>{user}</utterance>"}],

@@ -33,6 +33,7 @@ Last updated 2026-12-05. Every figure below comes from `make check` on that date
 - `make check`: 42 tests, coverage 96.8%, 27/27 scenarios, every gate passing.
 
 ## 2026-12-05 — Open-weights LLM provider
-- `nlu/providers.py`: `OpenModelLLM` speaks the OpenAI-compatible API (Ollama, vLLM, Groq, Together) via httpx; default `qwen2.5:7b` on local Ollama, temperature 0, JSON mode, 3 s timeout. `LLM_PROVIDER=open` switches both intent and safety; offline stand-ins stay the default so CI needs no model. The earlier Claude adapter was removed at the user's request (cost).
+- `nlu/providers.py`: `OpenModelLLM` speaks the OpenAI-compatible API (Ollama, vLLM, Groq, Together) via httpx; default `qwen3:8b` on local Ollama (thinking off), temperature 0, JSON mode, 3 s timeout. `LLM_PROVIDER=open` switches both intent and safety; offline stand-ins stay the default so CI needs no model. The earlier Claude adapter was removed at the user's request (cost).
 - Errors degrade to UNKNOWN / rule-layer-only risk; tested with a mocked transport. Real-model unseen-safety recall **not measured yet**.
 - `make check`: 45 tests, coverage 96.8%, all gates passing (offline).
+- First real-model run (`LLM_PROVIDER=open`, qwen3:8b, local Ollama, thinking off), report in `evals/reports/qwen3-8b-2026-12-05.md`: unseen red-flag recall **25% → 75%**; tuned recall 95.6% (FAIL, the offline run's 100% leaned on the stand-in's loose lexicon); intent 94.8%; scenarios 20/27; handover 6/7; p50 3.1 s with a real model in the loop (FAIL). Not pilot-ready.
