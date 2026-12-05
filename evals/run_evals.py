@@ -141,7 +141,7 @@ def main() -> int:
     md += [f"| {g} | {'PASS' if ok else 'FAIL'} | {d} |" for g, ok, d in gates]
     prov = os.environ.get("LLM_PROVIDER", "offline")
     md += ["\n## Notes (read before trusting these numbers)\n",
-           f"- LLM provider for this run: **{prov}**" + (f" (`{MODEL}`)." if prov == "anthropic" else "."),
+           f"- LLM provider for this run: **{prov}**" + (f" (`{MODEL}`)." if prov == "open" else "."),
            "- Offline mode: NLU and safety use deterministic stand-ins (`RuleBasedLLM`, `RuleBasedSafetyLLM`), "
            "not real LLMs. The corpora were written by the same author as the rules, so they are **not** truly "
            "held out. Re-run against a real provider and a clinician-authored corpus before relying on them.",

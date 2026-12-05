@@ -32,7 +32,7 @@ Last updated 2026-12-05. Every figure below comes from `make check` on that date
 - `ClinicalTools` protocol and `Im1Adapter` (GP Connect shapes, Accurx tasks, EMMA Hub tickets), tested against a fake transport only (R-23).
 - `make check`: 42 tests, coverage 96.8%, 27/27 scenarios, every gate passing.
 
-## 2026-12-05 — Real LLM provider
-- `nlu/providers.py`: `AnthropicLLM` (official SDK, `claude-opus-5-5` at low effort, 3 s timeout, server-side refusal fallback). `LLM_PROVIDER=anthropic` switches both intent and safety classifier; offline stand-ins stay the default so CI needs no key.
-- API errors and refusals degrade to UNKNOWN / rule-layer-only risk; tested with a mocked transport. The real-model unseen-safety recall has **not been measured yet**: it needs a key and a billed run.
+## 2026-12-05 — Open-weights LLM provider
+- `nlu/providers.py`: `OpenModelLLM` speaks the OpenAI-compatible API (Ollama, vLLM, Groq, Together) via httpx; default `qwen2.5:7b` on local Ollama, temperature 0, JSON mode, 3 s timeout. `LLM_PROVIDER=open` switches both intent and safety; offline stand-ins stay the default so CI needs no model. The earlier Claude adapter was removed at the user's request (cost).
+- Errors degrade to UNKNOWN / rule-layer-only risk; tested with a mocked transport. Real-model unseen-safety recall **not measured yet**.
 - `make check`: 45 tests, coverage 96.8%, all gates passing (offline).
