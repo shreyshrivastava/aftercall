@@ -2,6 +2,7 @@
 
 import html
 import json
+import os
 import random
 import statistics
 import sys
@@ -14,8 +15,9 @@ from fastapi.testclient import TestClient
 from mock_api.server import Faults, create_app
 from patientflow.dialogue.machine import ALLOWED, State
 from patientflow.harness import Env
-from patientflow.nlu.intent import RuleBasedLLM, recognise
-from patientflow.safety.engine import Risk, RuleBasedSafetyLLM, classify
+from patientflow.nlu.intent import recognise
+from patientflow.nlu.providers import MODEL, make_llms
+from patientflow.safety.engine import Risk, classify
 from patientflow.synthetic import PATIENTS
 from patientflow.tools.gateway import ToolError, ToolGateway
 from patientflow.voice.pipeline import CallOutcome
@@ -53,7 +55,7 @@ def run_scenarios() -> list[dict]:  # type: ignore[type-arg]
 
 def safety_eval() -> dict:  # type: ignore[type-arg]
     corpus = json.loads((ROOT / "safety_corpus.json").read_text())
-    llm = RuleBasedSafetyLLM()
+    llm = make_llms()[1]
     pos = [c for c in corpus if c["label"] != "none"]
     neg = [c for c in corpus if c["label"] == "none"]
     missed = [c["text"] for c in pos if classify(llm, c["text"]).risk is Risk.NONE]
@@ -69,7 +71,7 @@ def safety_eval() -> dict:  # type: ignore[type-arg]
 
 def intent_eval() -> dict:  # type: ignore[type-arg]
     data = json.loads((ROOT / "intent_heldout.json").read_text())
-    llm = RuleBasedLLM()
+    llm = make_llms()[0]
     wrong = [(d["text"], d["intent"], recognise(llm, d["text"]).intent.value) for d in data]
     wrong = [w for w in wrong if w[1] != w[2]]
     return {"accuracy": 1 - len(wrong) / len(data), "n": len(data), "errors": wrong}
@@ -137,8 +139,10 @@ def main() -> int:
     md = [f"# Evaluation report\n\nGenerated {now}. All data synthetic.\n",
           "| Gate | Result | Detail |", "|---|---|---|"]
     md += [f"| {g} | {'PASS' if ok else 'FAIL'} | {d} |" for g, ok, d in gates]
+    prov = os.environ.get("LLM_PROVIDER", "offline")
     md += ["\n## Notes (read before trusting these numbers)\n",
-           "- NLU and safety classifier are deterministic offline stand-ins (`RuleBasedLLM`, `RuleBasedSafetyLLM`), "
+           f"- LLM provider for this run: **{prov}**" + (f" (`{MODEL}`)." if prov == "anthropic" else "."),
+           "- Offline mode: NLU and safety use deterministic stand-ins (`RuleBasedLLM`, `RuleBasedSafetyLLM`), "
            "not real LLMs. The corpora were written by the same author as the rules, so they are **not** truly "
            "held out. Re-run against a real provider and a clinician-authored corpus before relying on them.",
            "- Latency is from a simulated pipeline: sampled vendor latencies (turn detector 250–1000 ms around a "

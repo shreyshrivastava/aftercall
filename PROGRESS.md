@@ -31,3 +31,8 @@ Last updated 2026-12-05. Every figure below comes from `make check` on that date
 - Lexical turn-detector stub (250–1000 ms around a 500 ms base) and backchannel-aware barge-in. A real model is still to come with the voice pipeline (B-16).
 - `ClinicalTools` protocol and `Im1Adapter` (GP Connect shapes, Accurx tasks, EMMA Hub tickets), tested against a fake transport only (R-23).
 - `make check`: 42 tests, coverage 96.8%, 27/27 scenarios, every gate passing.
+
+## 2026-12-05 — Real LLM provider
+- `nlu/providers.py`: `AnthropicLLM` (official SDK, `claude-opus-5-5` at low effort, 3 s timeout, server-side refusal fallback). `LLM_PROVIDER=anthropic` switches both intent and safety classifier; offline stand-ins stay the default so CI needs no key.
+- API errors and refusals degrade to UNKNOWN / rule-layer-only risk; tested with a mocked transport. The real-model unseen-safety recall has **not been measured yet**: it needs a key and a billed run.
+- `make check`: 45 tests, coverage 96.8%, all gates passing (offline).

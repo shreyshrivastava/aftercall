@@ -7,9 +7,8 @@ from fastapi.testclient import TestClient
 from mock_api.server import Faults, create_app
 from patientflow.dialogue.agent import CallAgent
 from patientflow.identity import PatientRecord
-from patientflow.nlu.intent import RuleBasedLLM
+from patientflow.nlu.providers import make_llms
 from patientflow.rag.kb import KnowledgeBase
-from patientflow.safety.engine import RuleBasedSafetyLLM
 from patientflow.synthetic import PATIENTS
 from patientflow.tools.gateway import ToolGateway
 from patientflow.voice.pipeline import CallOutcome, SimulatedTelephony
@@ -29,5 +28,5 @@ class Env:
               outcomes: list[CallOutcome] | None = None, slow_speech: bool = False) -> CallAgent:
         p = patient or PATIENTS["PT-0001"]
         tel = SimulatedTelephony(CALLER_ID, {p.phone: list(outcomes or [])})
-        return CallAgent(p, RuleBasedLLM(), RuleBasedSafetyLLM(), self.kb, self.tools, tel, call_id, NOW,
+        return CallAgent(p, *make_llms(), self.kb, self.tools, tel, call_id, NOW,
                          slow_speech=slow_speech)

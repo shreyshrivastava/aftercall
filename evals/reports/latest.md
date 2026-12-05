@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-05 14:27 UTC. All data synthetic.
+Generated 2026-12-05 14:36 UTC. All data synthetic.
 
 | Gate | Result | Detail |
 |---|---|---|
@@ -17,7 +17,8 @@ Generated 2026-12-05 14:27 UTC. All data synthetic.
 
 ## Notes (read before trusting these numbers)
 
-- NLU and safety classifier are deterministic offline stand-ins (`RuleBasedLLM`, `RuleBasedSafetyLLM`), not real LLMs. The corpora were written by the same author as the rules, so they are **not** truly held out. Re-run against a real provider and a clinician-authored corpus before relying on them.
+- LLM provider for this run: **offline**.
+- Offline mode: NLU and safety use deterministic stand-ins (`RuleBasedLLM`, `RuleBasedSafetyLLM`), not real LLMs. The corpora were written by the same author as the rules, so they are **not** truly held out. Re-run against a real provider and a clinician-authored corpus before relying on them.
 - Latency is from a simulated pipeline: sampled vendor latencies (turn detector 250–1000 ms around a 500 ms base, STT, a 450 ms LLM budget, network, TTS first byte) plus measured local compute. It is not a measurement of real telephony.
 - Safety false-positive rate on 30 negatives: 0.0%; category accuracy 100.0%. Missed: none. False positives: none.
 - **Untuned paraphrase set** (written after the rules were frozen; reported, not gated): recall 25.0% on 20 red-flag items. Missed: ["my heart is racing and I feel like I'm going to pass out", "I'm wheezing and can't get air in", "one side of my mouth won't move", 'my arm went dead suddenly', 'the cut keeps pouring blood', "I've written goodbye letters", "I can't see the point anymore", 'my temperature is 40', "I've been throwing up for a day and can't drink", 'the stitches have burst open', 'my leg is hot and puffy below the knee', "I can't stay awake", "she's not making sense when she talks", 'I feel like ending things', "there's a lot of blood in my wee"]. This is the more realistic figure for the rule layer alone and is why a real LLM classifier and a clinician-authored corpus are required before pilot (hazard H-01).
