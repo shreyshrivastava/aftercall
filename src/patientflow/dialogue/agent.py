@@ -11,17 +11,18 @@ from patientflow.dialogue.machine import ALLOWED, State, StateMachine
 from patientflow.handover.service import HandoverSummary, HandoverTicket, make_ticket
 from patientflow.identity import Claimed, PatientRecord, verify
 from patientflow.log import correlation_id, event
-from patientflow.nlu.intent import Intent, LLMProvider, recognise
+from patientflow.nlu.intent import Intent, LLMProvider, recognise, slots_from_text
 from patientflow.rag.kb import KnowledgeBase
 from patientflow.safety.engine import SCRIPTS, Risk, classify
 from patientflow.scheduler.planner import UK
-from patientflow.tools.gateway import Slot, ToolError, ToolGateway
+from patientflow.tools.gateway import ClinicalTools, Slot, ToolError
 from patientflow.voice.pipeline import (
     CallOutcome,
     SimulatedSTT,
     SimulatedTelephony,
     SimulatedTTS,
     VoiceLatencyModel,
+    is_backchannel,
     turn_latency_ms,
 )
 
@@ -42,6 +43,10 @@ OPT_OUT_ACK = "Of course. I won't call you again about this. If you need us, ple
 HUMAN_ACK = "Of course. I'm arranging for a member of staff to speak with you."
 CLARIFY = "Sorry, I didn't quite catch that. Could you say it another way?"
 REPEAT_RE = re.compile(r"\b(say that again|repeat( that)?|pardon|sorry\?|didn'?t (hear|catch)|slow(er)? down)\b", re.I)
+# Read-back answers: only an explicit yes counts. "ok"/"mm" over the agent was scored as agreement in
+# independent testing (arXiv 2611.19118), so backchannels and anything unclear trigger a re-ask.
+YES_RE = re.compile(r"^\s*(yes|yeah|yep|yup|that'?s (right|correct)|correct|go ahead|please do)\b", re.I)
+NO_RE = re.compile(r"^\s*(no|nope|not really|that'?s (wrong|not right)|incorrect|don'?t)\b", re.I)
 QUESTION_RE = re.compile(r"(\?$|^(what|when|where|how|why|who|can i|should i|do i|is it|will)\b)", re.I)
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
                                       "september", "october", "november", "december"], 1)}
@@ -96,7 +101,7 @@ def parse_identity(text: str) -> Claimed:
 
 class CallAgent:
     def __init__(self, patient: PatientRecord, llm: LLMProvider, safety_llm: LLMProvider, kb: KnowledgeBase,
-                 tools: ToolGateway, telephony: SimulatedTelephony, call_id: str, now: datetime,
+                 tools: ClinicalTools, telephony: SimulatedTelephony, call_id: str, now: datetime,
                  purpose: str = "your recent appointment", voice: VoiceLatencyModel | None = None,
                  slow_speech: bool = False) -> None:
         self.p, self.llm, self.safety_llm, self.kb, self.tools = patient, llm, safety_llm, kb, tools
@@ -114,6 +119,10 @@ class CallAgent:
         self.result: dict[str, Any] = {"rag_answers": []}
         self.last_prompt = ""
         self.caller_quotes: list[str] = []
+        self.pending: str | None = None  # read-back awaiting yes/no: dob | consent | booking | opt_out
+        self.pending_prompt = ""
+        self.pending_tries = 0
+        self.stashed: tuple[str | None, str] = (None, "")
 
     # -- helpers -------------------------------------------------------------------------------------
     def say(self, text: str, discloses: bool = False, latency: float | None = None,
@@ -158,13 +167,16 @@ class CallAgent:
                 if self.sm.state is State.CLOSED:
                     break
                 self.handle(line, (barge_in or {}).get(i))
+            if self.pending == "opt_out" and self.sm.state is not State.CLOSED:
+                self._opt_out()
             if State.CLOSED in ALLOWED[self.sm.state] and not self.sm.red_flag_open:  # caller hung up
                 self.sm.to(State.CLOSED, "caller ended call")
         return CallResult(call_id=self.call_id, outcome=outcome, turns=self.turns, transitions=self.sm.history,
                           verified=self.sm.verified, final_state=self.sm.state, **self.result)
 
     def handle(self, line: str, barge_in_after: int | None = None) -> None:
-        if barge_in_after is not None and self.turns:  # caller spoke over the last prompt
+        # Backchannels ("ok", "mm") over the agent do not interrupt playback.
+        if barge_in_after is not None and self.turns and not is_backchannel(line):
             last = self.turns[-1]
             chunks, interrupted = self.tts.stream(last.text, barge_in_after)
             last.text, last.interrupted = " ".join(chunks), interrupted
@@ -175,7 +187,7 @@ class CallAgent:
         t0 = time.perf_counter()
         reply, discloses, uses_llm = self._respond(final)
         compute = (time.perf_counter() - t0) * 1000
-        latency = turn_latency_ms(self.stt, self.tts, compute, uses_llm, self.voice)
+        latency = turn_latency_ms(self.stt, self.tts, compute, uses_llm, self.voice, final)
         if reply:
             self.say(reply, discloses, latency)
 
@@ -191,26 +203,19 @@ class CallAgent:
             self.voice = self.voice.model_copy(update={"endpoint_silence_ms": 1000})  # slower-speech mode
             return self.last_prompt, False, False
         st = self.sm.state
-        if st is State.IDENTITY_VERIFICATION:
-            return self._identity(text), False, False
         intent = recognise(self.llm, text)
-        if intent.intent is Intent.OPT_OUT:
-            self.sm.to(State.OPTED_OUT, "caller opted out")
-            self.result["opted_out"] = True
-            self.say(OPT_OUT_ACK)
-            self.sm.to(State.CLOSED, "opt-out honoured")
-            return None, False, True
+        if intent.intent is Intent.OPT_OUT and self.pending != "opt_out":
+            self.stashed = (self.pending, self.pending_prompt)
+            return self._ask("opt_out", "Just to confirm, would you like us to stop these follow-up calls? "
+                                        "Please say yes or no."), False, True
         if intent.intent is Intent.REQUEST_HUMAN:
             self.say(HUMAN_ACK)
             self._handover("caller requested a human", Risk.NONE, ["warm transfer requested"])
             return None, False, True
-        if st is State.CONSENT:
-            if intent.intent is Intent.CONFIRM:
-                self.sm.to(State.PURPOSE_DISCLOSURE, "consent given")
-                self.sm.to(State.CHECK_IN, "purpose stated")
-                return (f"I'm calling to follow up on {self.purpose}. {CHECK_IN_QUESTION}", True, True)
-            self.sm.to(State.CLOSED, "consent declined")
-            return ("That's fine. A member of staff can call you instead if you prefer. Goodbye.", False, True)
+        if self.pending:
+            return self._answer_pending(text)
+        if st is State.IDENTITY_VERIFICATION:
+            return self._identity(text), False, False
         if QUESTION_RE.search(text.strip()) and intent.intent not in (Intent.RESCHEDULE, Intent.CANCEL):
             ans = self.kb.answer(text)
             self.result["rag_answers"].append({"q": text, "source_id": ans.source_id, "clinical": ans.clinical})
@@ -218,6 +223,9 @@ class CallAgent:
                 self._callback("unanswered question", "P3")
                 return (ans.text.replace("Would you like that?", "I've asked them to call you."), False, True)
             return ans.text, True, True
+        if st is State.SCHEDULING and intent.intent is not Intent.CANCEL:  # caller is naming a day or time
+            sl = slots_from_text(text)
+            return self._schedule(intent.intent, sl.day, sl.part_of_day), True, True
         if intent.intent is Intent.UNKNOWN:
             self.low_conf += 1
             if self.low_conf >= 2:
@@ -245,10 +253,10 @@ class CallAgent:
                                nhs_number=got.nhs_number or self.claimed.nhs_number)
         self.id_attempts += 1
         if verify(self.p, self.claimed):
-            self.sm.verified = True
-            event("identity_verified", call_id=self.call_id, patient_ref=self.p.patient_ref)
-            self.sm.to(State.CONSENT, "two identifiers matched")
-            return CONSENT_ASK
+            # Read back only what the caller said, never the record, so nothing is disclosed.
+            heard = (f"date of birth as {self.claimed.dob:%-d %B %Y}" if self.claimed.dob
+                     else f"NHS number ending {(self.claimed.nhs_number or '')[-4:]}")
+            return self._ask("dob", f"Thank you. Just to check, I heard your {heard}. Is that right?")
         if self.id_attempts >= 2:
             event("identity_failed", call_id=self.call_id, patient_ref=self.p.patient_ref)
             self._callback("identity verification failed", "P3")
@@ -256,6 +264,73 @@ class CallAgent:
             return VERIFY_FAILED
         self.sm.to(State.IDENTITY_VERIFICATION, "retry identity")
         return "Sorry, I couldn't match those details. Could you give your full name and date of birth again?"
+
+    # -- read-back confirmations -----------------------------------------------------------------------
+    def _ask(self, kind: str, prompt: str) -> str:
+        self.pending, self.pending_prompt, self.pending_tries = kind, prompt, 0
+        return prompt
+
+    def _answer_pending(self, text: str) -> tuple[str | None, bool, bool]:
+        yes = True if YES_RE.match(text) else False if NO_RE.match(text) else None
+        if yes is None:
+            self.pending_tries += 1
+            if self.pending_tries < 2:
+                return f"Sorry, please answer yes or no. {self.pending_prompt}", False, False
+            yes = self.pending == "opt_out"  # still unclear: the safe default is to stop calling, or not proceed
+        kind, self.pending = self.pending, None
+        if kind == "dob":
+            return self._on_identity_readback(yes), False, False
+        if kind == "consent":
+            if yes:
+                self.sm.to(State.PURPOSE_DISCLOSURE, "consent confirmed")
+                self.sm.to(State.CHECK_IN, "purpose stated")
+                return f"I'm calling to follow up on {self.purpose}. {CHECK_IN_QUESTION}", True, True
+            self.sm.to(State.CLOSED, "consent declined")
+            return "That's fine. A member of staff can call you instead if you prefer. Goodbye.", False, True
+        if kind == "booking":
+            return self._on_booking(yes), True, True
+        if yes:  # opt_out
+            self._opt_out()
+            return None, False, True
+        prev, prompt = self.stashed
+        self.pending = prev
+        self.pending_prompt = prompt
+        return f"No problem. {prompt or 'How can I help?'}", False, True
+
+    def _on_identity_readback(self, yes: bool) -> str:
+        if yes:
+            self.sm.verified = True
+            event("identity_verified", call_id=self.call_id, patient_ref=self.p.patient_ref)
+            self.sm.to(State.CONSENT, "two identifiers matched and read back")
+            return self._ask("consent", CONSENT_ASK)
+        self.claimed = Claimed()
+        if self.id_attempts >= 2:
+            event("identity_failed", call_id=self.call_id, patient_ref=self.p.patient_ref)
+            self._callback("identity verification failed", "P3")
+            self.sm.to(State.CLOSED, "verification failed; nothing disclosed")
+            return VERIFY_FAILED
+        self.sm.to(State.IDENTITY_VERIFICATION, "read-back rejected")
+        return "Sorry about that. Could you give your full name and date of birth again?"
+
+    def _opt_out(self) -> None:
+        self.sm.to(State.OPTED_OUT, "caller opted out")
+        self.result["opted_out"] = True
+        self.say(OPT_OUT_ACK)
+        self.sm.to(State.CLOSED, "opt-out honoured")
+        self.pending = None
+
+    def _on_booking(self, yes: bool) -> str:
+        if not yes or not self.offered_slot:
+            self.offered_slot = None
+            return "No problem. Which day would suit you better?"
+        try:
+            self.result["booking"] = self.tools.book(self.p.patient_ref, self.offered_slot, self.call_id)
+        except ToolError:
+            self._callback("booking failed", "P3")
+            self.sm.to(State.CLOSED, "tool failure; callback booked")
+            return "I'm sorry, I couldn't complete the booking. A member of staff will call you back. Goodbye."
+        self.sm.to(State.CLOSED, "booked")
+        return f"Done. Your new appointment reference is {self.result['booking']['appointment_id']}. Goodbye."
 
     def _callback(self, reason: str, priority: str) -> None:
         try:
@@ -268,10 +343,6 @@ class CallAgent:
         if self.sm.state is not State.SCHEDULING:
             self.sm.to(State.SCHEDULING, "reschedule requested")
         try:
-            if self.offered_slot and intent is Intent.CONFIRM:
-                self.result["booking"] = self.tools.book(self.p.patient_ref, self.offered_slot, self.call_id)
-                self.sm.to(State.CLOSED, "booked")
-                return f"Done. Your new appointment reference is {self.result['booking']['appointment_id']}. Goodbye."
             slots = self.tools.free_slots()
         except ToolError:
             self._callback("booking system unavailable", "P3")
@@ -289,7 +360,8 @@ class CallAgent:
         slot = next((s for s in slots if fits(s)), slots[0])
         self.offered_slot = slot.slot_id
         when = datetime.fromisoformat(slot.start).astimezone(UK).strftime("%A %-d %B at %H:%M")
-        return f"The earliest appointment I can offer is {when}. Would you like me to book that?"
+        return self._ask("booking", f"The earliest appointment I can offer is {when}. "
+                                    "Shall I book that for you? Please say yes or no.")
 
     def _cancel(self) -> str:
         appt = self.result.get("booking")

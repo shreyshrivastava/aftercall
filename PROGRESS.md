@@ -25,3 +25,9 @@ Last updated 2026-12-05. Every figure below comes from `make check` on that date
 | B-19 | Deferred | No flag service yet; the risky paths to put behind flags are listed in system-design §9 |
 | B-20 | Deferred | Infrastructure-level work; designed in system-design §8 |
 | B-21 | Deferred | Needs a service decision (R-19) |
+
+## 2026-12-05 — EMMA alignment (ADR-007)
+- Read-back confirmations for identity, consent, booking and opt-out; only an explicit yes counts, and backchannels re-ask. An unconfirmed opt-out at hang-up is honoured.
+- Lexical turn-detector stub (250–1000 ms around a 500 ms base) and backchannel-aware barge-in. A real model is still to come with the voice pipeline (B-16).
+- `ClinicalTools` protocol and `Im1Adapter` (GP Connect shapes, Accurx tasks, EMMA Hub tickets), tested against a fake transport only (R-23).
+- `make check`: 42 tests, coverage 96.8%, 27/27 scenarios, every gate passing.

@@ -61,6 +61,12 @@ _RULES: list[tuple[Intent, str, float]] = [
 ]
 
 
+def slots_from_text(text: str) -> Slots:
+    day = re.search(_DAYS, text.lower())
+    pod = re.search(r"\b(morning|afternoon|evening)\b", text.lower())
+    return Slots(day=day.group(1) if day else None, part_of_day=pod.group(1) if pod else None)
+
+
 class RuleBasedLLM:
     """Deterministic offline stand-in for an LLM so evals run without network or keys.
     shortcut: keyword rules, not a model; swap for a real provider adapter before any pilot."""
@@ -69,12 +75,8 @@ class RuleBasedLLM:
         text = user.lower()
         for intent, pattern, conf in _RULES:
             if re.search(pattern, text):
-                day = re.search(_DAYS, text)
-                pod = re.search(r"\b(morning|afternoon|evening)\b", text)
-                return json.dumps({
-                    "intent": intent.value, "confidence": conf,
-                    "slots": {"day": day.group(1) if day else None, "part_of_day": pod.group(1) if pod else None},
-                })
+                return json.dumps({"intent": intent.value, "confidence": conf,
+                                   "slots": slots_from_text(text).model_dump()})
         return json.dumps({"intent": "unknown", "confidence": 0.3, "slots": {}})
 
 

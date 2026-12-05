@@ -26,3 +26,4 @@ This is an engineering checklist, not legal advice. Every item below needs a nam
 | R-20 | DTAC and DSPT submission evidence | IG lead, CISO | docs/compliance/dtac-dspt-evidence.md |
 | R-21 | Privacy notice wording | DPO | docs/compliance/privacy-notice.md |
 | R-22 | Product name trademark check and NHS identity guidelines (no NHS logo without permission) | Legal, brand | README.md |
+| R-23 | IM1 wire format and pairing (partner-only spec); Accurx task and EMMA Hub ticket APIs. `Im1Adapter` uses public GP Connect FHIR STU3 shapes and placeholder paths | QuantumLoopAI integration lead, supplier pairing | src/patientflow/tools/im1.py |

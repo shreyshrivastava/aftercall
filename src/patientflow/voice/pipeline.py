@@ -13,13 +13,33 @@ from enum import StrEnum
 
 from pydantic import BaseModel
 
+BACKCHANNEL = re.compile(r"^\s*(ok(ay)?|mm+|mhm|uh[- ]?huh|right|alright|hmm+|sure)[.!,]?\s*$", re.I)
+_MID_THOUGHT = re.compile(r"\b(and|but|so|because|um+|uh+|er+|erm|the|a|my|to|of|with)$", re.I)
+
+
+def is_backchannel(utterance: str) -> bool:
+    """'ok', 'mm', 'uh-huh': acknowledgements, not turns. Never barge-in, never agreement."""
+    return bool(BACKCHANNEL.match(utterance))
+
+
+def end_of_turn_silence_ms(transcript: str, base_ms: float) -> float:
+    """Silence to wait before treating the caller's turn as finished.
+    shortcut: lexical heuristic standing in for a model-based detector (LiveKit turn detector or Pipecat
+    Smart Turn); replace with the framework's model when the real voice pipeline lands (ADR-003, ADR-007)."""
+    t = transcript.strip()
+    if _MID_THOUGHT.search(t.rstrip(".,")):
+        return base_ms * 2  # trailing conjunction or filler: caller is probably mid-thought
+    if t.endswith(("?", ".", "!")) or len(t.split()) <= 3:
+        return base_ms * 0.5  # complete sentence or short answer: respond sooner
+    return base_ms
+
 
 class VoiceLatencyModel(BaseModel):
     stt_final_ms: tuple[float, float] = (120, 60)  # mean, sd after endpoint
     tts_first_byte_ms: tuple[float, float] = (180, 70)
     llm_ms: tuple[float, float] = (450, 200)  # budget a real LLM call would add; our offline stand-in is ~0ms
     network_ms: tuple[float, float] = (60, 20)
-    endpoint_silence_ms: int = 500  # raised to 1000 in slow-speech mode
+    endpoint_silence_ms: int = 500  # base for the turn detector; doubled in slow-speech mode
     seed: int = 7
 
 
@@ -37,7 +57,8 @@ class SimulatedSTT:
         for i in range(len(words)):
             t += 1000 / words_per_s
             yield t, " ".join(words[: i + 1]), False
-        t += self.model.endpoint_silence_ms + max(0.0, self.rng.gauss(*self.model.stt_final_ms))
+        t += end_of_turn_silence_ms(utterance, self.model.endpoint_silence_ms)
+        t += max(0.0, self.rng.gauss(*self.model.stt_final_ms))
         yield t, utterance, True
 
 
@@ -88,10 +109,11 @@ class SimulatedTelephony:
 
 
 def turn_latency_ms(stt: SimulatedSTT, tts: SimulatedTTS, compute_ms: float, uses_llm: bool,
-                    model: VoiceLatencyModel) -> float:
+                    model: VoiceLatencyModel, transcript: str) -> float:
     """Time from caller finishing speaking to first agent audio (excludes the caller's own speech)."""
     rng = stt.rng
     stt_final = max(0.0, rng.gauss(*model.stt_final_ms))
     llm = max(50.0, rng.gauss(*model.llm_ms)) if uses_llm else 0.0
     net = max(0.0, rng.gauss(*model.network_ms))
-    return model.endpoint_silence_ms + stt_final + llm + compute_ms + net + tts.first_byte_ms()
+    endpoint = end_of_turn_silence_ms(transcript, model.endpoint_silence_ms)
+    return endpoint + stt_final + llm + compute_ms + net + tts.first_byte_ms()

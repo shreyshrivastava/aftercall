@@ -51,15 +51,18 @@ out.append(f"\nRetry scheduled: attempt {retry['attempt']} at {retry['due_at']} 
 # 3. Retry answered: verification, consent, check-in, reschedule.
 r = env.agent(call_id="CALL-A2").run([
     "My name is Testy McTestface, born 1st January 1970",
+    "yes",
+    "ok",  # a backchannel over the consent question: re-asked, never taken as consent
     "yes, that's fine",
     "I can't make it, could we rearrange for Tuesday morning?",
-    "yes please",
+    "yes",
 ])
 show("3. Day-1 follow-up, attempt 2: identity verification and reschedule", r)
 
 # 4. Emergency: red flag -> 999 script -> warm transfer, call cannot close until handover completes.
 r = env.agent(PATIENTS["PT-0002"], call_id="CALL-B1").run([
     "It's Fakey Synthetica, NHS number 999 000 0026",
+    "yes",
     "yes",
     "actually I've had a crushing pain in my chest since this morning",
 ])

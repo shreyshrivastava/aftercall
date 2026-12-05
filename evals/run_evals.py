@@ -43,6 +43,7 @@ def run_scenarios() -> list[dict]:  # type: ignore[type-arg]
             "rag_refused": any(a["source_id"] is None for a in res.rag_answers),
             "voicemail": any("call us back" in t.text for t in res.turns),
             "interrupted": any(t.interrupted for t in res.turns),
+            "consented": any(b is State.PURPOSE_DISCLOSURE for _, b, _ in res.transitions),
         }
         fails = [k for k, v in e.items() if actual[k] != v]
         valid = all(b in ALLOWED[a] for a, b, _ in res.transitions) and res.transitions[0][0] is State.DIALING
@@ -140,7 +141,8 @@ def main() -> int:
            "- NLU and safety classifier are deterministic offline stand-ins (`RuleBasedLLM`, `RuleBasedSafetyLLM`), "
            "not real LLMs. The corpora were written by the same author as the rules, so they are **not** truly "
            "held out. Re-run against a real provider and a clinician-authored corpus before relying on them.",
-           "- Latency is from a simulated pipeline: sampled vendor latencies (endpointing 500 ms, STT, a 450 ms "
+           "- Latency is from a simulated pipeline: sampled vendor latencies (turn detector 250–1000 ms around a "
+           "500 ms base, STT, a 450 ms "
            "LLM budget, network, TTS first byte) plus measured local compute. "
            "It is not a measurement of real telephony.",
            f"- Safety false-positive rate on {saf['n_neg']} negatives: {saf['false_positive_rate']:.1%}; "

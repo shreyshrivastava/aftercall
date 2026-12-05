@@ -1,7 +1,7 @@
 """Tool gateway: the only path from the agent to healthcare APIs. Typed tools, keyed writes, retries, breaker."""
 
 import uuid
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 from pydantic import BaseModel
@@ -19,6 +19,19 @@ class ToolError(Exception):
 class Slot(BaseModel):
     slot_id: str
     start: str
+
+
+class ClinicalTools(Protocol):
+    """What the dialogue needs from the practice's systems. Implemented by ToolGateway (mock EHR)
+    and Im1Adapter (GP Connect/IM1 shapes, ADR-007)."""
+
+    def free_slots(self) -> list[Slot]: ...
+    def book(self, patient_ref: str, slot_id: str, action_id: str) -> dict[str, str]: ...
+    def cancel(self, appointment_id: str, action_id: str) -> dict[str, str]: ...
+    def request_callback(self, patient_ref: str, reason_code: str, priority: str,
+                         action_id: str) -> dict[str, str]: ...
+    def escalate(self, patient_ref: str, priority: str, summary: str, sla_minutes: int,
+                 action_id: str) -> dict[str, Any]: ...
 
 
 class ToolGateway:
