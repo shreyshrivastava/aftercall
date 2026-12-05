@@ -4,14 +4,27 @@ Working name; see README for naming options. Status: prototype design, 2026-12-0
 
 ## 1. Context, goals and non-goals
 
-Emma (Quantum Loop AI's upstream voice agent) completes the first call with a patient: a booking, an intake or a confirmation. PatientFlow takes over afterwards. It runs scheduled follow-up calls, checks in using approved scripts only, books or reschedules appointments, and hands over to a human whenever risk appears.
+EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient's inbound call, captures the request, and can book or cancel routine appointments. Requests go into EMIS Web, SystmOne, Accurx or eConsult and are reviewed in EMMA Hub. PatientFlow picks up where a request or procedure needs **clinical-pathway follow-up**: it runs scheduled check-ins (day 1/3/7) using approved scripts only, books or reschedules appointments, and hands over to a human whenever risk appears. Generic reminder and recall calls are out of scope, because QuantumLoopAI already sells outbound campaigns and SOPHIA SMS follow-up. Research behind these changes is in [reports/Voice AI agent design system.md](../reports/Voice%20AI%20agent%20design%20system.md), and the decision is ADR-007.
+
+### Target platform: align with EMMA's estate (ADR-007)
+
+| Concern | Prototype | Production target |
+|---|---|---|
+| Hosting | Local / Docker | **Azure UK South**, with UK West as the paired region, to match EMMA's Azure UK hosting and England data residency |
+| Clinical systems | Mock FHIR-style API | **IM1** to EMIS Web and SystmOne for appointments; **GP Connect / FHIR** for read; Accurx task submission for staff work items |
+| Handoff source | `POST /handoffs` webhook | The same contract, sent from EMMA's request pipeline (ARMS) with `patient_ref` and request type |
+| Staff console and handover queue | Not built | **EMMA Hub**: callbacks, escalation tickets, recordings and transcripts appear alongside EMMA's |
+| STT/TTS | Simulated | Azure Speech, UK region (to verify), en-GB neural voices; Speechmatics as an alternative |
+| LLM | Offline stand-in | Azure OpenAI **regional UK South** deployment (the EU Data Zone excludes the UK), or Claude on Bedrock eu-west-2. **Model availability not yet verified** |
+| Telephony | Simulated, Twilio-shaped | The practice's existing telephony or EMMA's carrier route, pinned to the UK/IE region; LLM-based answering-machine detection |
+| Device status | Open question | Plan for registration as an **MHRA Class I medical device**, following EMMA's precedent (R-08) |
 
 **Goals**
 - Zero disclosure before two-identifier verification.
 - Every red flag gets the emergency script and a human handover, and the call cannot close until that handover is done.
 - No duplicate bookings or calls, whether from retries, replays or crashes.
 - A human is reachable on every call.
-- Simulated p50 turn latency under 1.5 s. Real calls must be re-measured.
+- Listener-side p50 turn latency under 1.5 s for turns without tool calls (simulated today; must be re-measured on real calls).
 
 **Non-goals:** diagnosis, treatment or medication advice, triage decisions that replace a clinician, marketing, and any real patient data in this prototype.
 
@@ -22,20 +35,22 @@ flowchart LR
   subgraph Patient side
     P[Patient phone]
   end
-  subgraph Vendors[Processors - Art. 28 contracts, UK/EEA]
+  subgraph Vendors[Processors - Art. 28 contracts, Azure UK South / UK-IE pinned]
     TEL[Telephony / SIP]
     STT[STT]
     TTS[TTS]
     LLM[LLM]
   end
   subgraph QL[Quantum Loop trust boundary]
-    EMMA[Emma upstream agent]
+    EMMA[EMMA inbound receptionist + ARMS]
+    HUB[EMMA Hub - staff console]
     PF[PatientFlow services]
     DB[(Postgres + pgvector)]
     Q[[Job queue]]
   end
   subgraph Provider[Healthcare provider trust boundary]
-    EHR[EHR / booking API]
+    EHR[EMIS Web / SystmOne via IM1, GP Connect]
+    ACX[Accurx tasks]
     CLIN[Clinicians & staff]
   end
   EMMA -- POST /handoffs (patient_ref only) --> PF
@@ -46,13 +61,15 @@ flowchart LR
   PF -- text --> TTS -- audio --> TEL
   PF -- prompt (no identifiers) --> LLM
   PF -- tool calls, Idempotency-Key --> EHR
-  PF -- escalation ticket / warm transfer --> CLIN
+  PF -- tasks --> ACX
+  PF -- escalation ticket, transcript --> HUB --> CLIN
+  PF -- P1 warm transfer --> CLIN
 ```
 
 Trust boundaries:
 1. The public phone network, where we cannot authenticate the caller until verification.
 2. Vendor processors, which receive audio or text only under contract, with minimised data. The LLM prompt contains the utterance and never the identifiers.
-3. The provider's EHR, reached only through the tool gateway.
+3. The practice's clinical systems (EMIS Web or SystmOne), reached only through the tool gateway over IM1 and GP Connect.
 
 ## 3. Component architecture
 
@@ -68,7 +85,7 @@ flowchart TB
   HO[Handover service<br/>summary, priority, SLA]:::b
   CON[Consent service<br/>opt-out, recording consent]
   AUD[Audit service<br/>append-only events]
-  ADM[Admin console<br/>WCAG 2.2 AA, RBAC]
+  ADM[EMMA Hub<br/>shared staff console, RBAC]
   VG <--> DO
   DO --> SAFE
   DO --> NLU
@@ -399,7 +416,8 @@ Retention runs as a nightly job using `retention.purge` **[built, placeholder pe
 - **Queue-based scheduling:** Postgres `SKIP LOCKED` leasing up to about 50 jobs per second, then SQS.
 - **Per-tenant isolation:** `tenant_id` on every row with row-level security, per-tenant KMS keys, and per-tenant rate limits and caller IDs.
 - **Releases:** blue-green for the API; canary for dialogue and safety changes (5% of calls for 24 h), with automatic rollback on any eval-gate regression. Feature flags for auto-booking and clinical KB answers (B-19).
-- **SLOs:** P1 handover started within 30 s of the red flag (99.9%); turn latency p50 under 1.5 s and p95 under 2.5 s; API availability 99.9%.
+- **SLOs:** P1 handover started within 30 s of the red flag (99.9%); API availability 99.9%. Turn latency is measured **at the listener side from recorded call audio**, because framework metrics understated the caller's wait by 9–22% in the only independent study (arXiv 2611.19118). The target is p50 ≤ 1.5 s and p95 ≤ 2.5 s for **turns without tool calls**. Tool turns, which add about 0.9–1.1 s, are reported separately and covered by a spoken filler ("one moment while I check").
+- **Turn-taking:** replace the prototype's fixed 500/1000 ms endpointer with a model-based end-of-turn detector (LiveKit turn detector or Pipecat Smart Turn) and backchannel-aware interruption handling. Read back consent, DOB, the booking slot and opt-out, because in testing an "ok" spoken over the agent was taken as agreement in 2–3 of 15 calls.
 - **Capacity (assumptions):** 50,000 patients a month × 3 follow-ups × 1.6 attempts = 240,000 dial attempts a month, about 1,100 per working-day hour at peak. With 3-minute answered calls and 40% answered, that is about 15 concurrent calls on average and 60 at peak, so 3–4 workers plus headroom.
 - **Cost per completed call (assumption, re-quote with vendors):** telephony £0.03/min × 3 = £0.09; STT £0.02/min × 1.5 = £0.03; TTS about £0.03; LLM about 6 turns × 1.5k tokens ≈ £0.02; infrastructure about £0.02. Total about **£0.19** per completed call.
 
@@ -407,7 +425,10 @@ Retention runs as a nightly job using `retention.purge` **[built, placeholder pe
 
 | Decision | Options | Chosen | Reason |
 |---|---|---|---|
-| Telephony | Build (SIP + LiveKit) vs buy (Twilio Voice) | Buy for pilot, keep the adapter seam | Faster UK numbers and compliance; the adapter keeps a move to SIP open |
+| Telephony | Build (SIP + LiveKit) vs buy (Twilio Voice) vs reuse EMMA's route | Reuse the practice/EMMA route where possible, pinned to UK/IE; keep the adapter seam | One carrier relationship per practice; Twilio defaults to the US region unless pinned |
+| Pipeline | Cascaded STT→LLM→TTS vs speech-to-speech | Cascaded, on Pipecat or LiveKit Agents; speech-to-speech only in shadow evaluation | No reliable latency gain from speech-to-speech in independent testing, and the text checkpoints carry the safety rules, redaction and audit |
+| Cloud | AWS London vs Azure UK | Azure UK South | Matches EMMA's estate, assurance evidence and data residency (ADR-007) |
+| Staff console | Build new vs EMMA Hub | EMMA Hub | Staff already work there; avoids a second WCAG/RBAC surface |
 | LLM provider | Single vendor vs provider-agnostic | Provider-agnostic interface with a schema gate | Residency and contract terms may force a switch; the schema gate makes vendors swappable (ADR-002) |
 | Orchestration | Single orchestrator vs multi-agent | Single orchestrator + state machine | Can be enumerated for the safety case (ADR-006) |
 | Callbacks | Real-time warm transfer vs batch callbacks | Warm transfer for P1, tickets for P2/P3 | Emergencies need a human now; routine items batch well |
