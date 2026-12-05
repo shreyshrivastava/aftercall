@@ -28,11 +28,11 @@ Call `CALL-A2`, telephony outcome **answered**
 - *Caller* [CHECK_IN]: I can't make it, could we rearrange for Tuesday morning?
 - **Agent** [SCHEDULING]: The earliest appointment I can offer is Tuesday 8 December at 09:00. Would you like me to book that? _(turn latency 1507 ms)_
 - *Caller* [SCHEDULING]: yes please
-- **Agent** [CLOSED]: Done. Your new appointment reference is APT-fcccf953. Goodbye. _(turn latency 1470 ms)_
+- **Agent** [CLOSED]: Done. Your new appointment reference is APT-75dd0f5b. Goodbye. _(turn latency 1470 ms)_
 
 State path: DIALING → IDENTITY_VERIFICATION → CONSENT → PURPOSE_DISCLOSURE → CHECK_IN → SCHEDULING → CLOSED
 
-Booking: `APT-fcccf953` slot `SLOT-008`
+Booking: `APT-75dd0f5b` slot `SLOT-008`
 
 ## 4. Emergency red flag and handover
 
