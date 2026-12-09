@@ -20,3 +20,9 @@ api:
 mock:
 	$(RUN) uvicorn mock_api.server:create_app --factory --port 8001
 check: lint typecheck coverage evals
+console-api:
+	CONSOLE_DEMO=1 CONSOLE_TOKEN=dev-only-token $(RUN) uvicorn patientflow.api.app:create_app --factory --port 8000
+console:
+	cd console && API_URL=http://localhost:8000 CONSOLE_TOKEN=dev-only-token npm run dev
+console-check:
+	cd console && npx next typegen && npx tsc --noEmit && npm run lint && npx playwright test

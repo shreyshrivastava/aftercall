@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "console-api",
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["console-api"],
+      "port": 8000
+    },
+    {
+      "name": "console",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "console", "run", "dev", "--", "-p", "3000"],
+      "env": { "API_URL": "http://localhost:8000", "CONSOLE_TOKEN": "dev-only-token" },
+      "port": 3000
+    }
+  ]
+}

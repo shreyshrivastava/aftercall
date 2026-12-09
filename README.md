@@ -21,6 +21,8 @@ uv sync --python 3.12
 | `make demo` | Single-command demo: Emma handoff → no-answer retry → verified call with a reschedule → emergency handover → failed verification. Writes `docs/demo-transcript.md` |
 | `make evals` | Eval gates → `evals/reports/latest.md` and `latest.html`; exits non-zero on failure |
 | `make check` | Lint, `mypy --strict`, tests with the ≥90% coverage gate, then evals (this is what CI runs) |
+| `make console-api` then `make console` | Staff console at http://localhost:3000 (handover queue, calls, transcripts) against the API seeded with the 27 synthetic scenario calls. Needs Node 22+; run `npm ci` in `console/` first. Design rules: `DESIGN.md` |
+| `make console-check` | Console typecheck, lint, then Playwright end-to-end tests with an axe WCAG 2.2 AA check on every page |
 | `make api` / `make mock` | Run the PatientFlow API (:8000) or the mock EHR (:8001) |
 | `docker compose up` | Same two services in containers (Dockerfile written but not yet built or tested) |
 
@@ -35,7 +37,8 @@ src/patientflow/
   tools/       tool gateway: timeouts, keyed retries with jitter, circuit breaker
   scheduler/   day 1/3/7 plans, 08:00–20:00 UK window, bank holidays, caps, opt-out
   handover/    summaries of 150 words or fewer, P1–P3 priority, SLA timers
-  api/         /handoffs, /followup-plans, /patients/{id}/followups, /calls/{id}/outcome, export, erasure
+  api/         /console/* (staff read model, bearer token), /handoffs, /followup-plans, /patients/{id}/followups, /calls/{id}/outcome, export, erasure
+console/       Next.js staff console (server-rendered; token never reaches the browser)
 mock_api/      fault-injecting FHIR-style EHR + openapi.json
 knowledge/     synthetic KB with owner, version, review date, source ID
 evals/         scenarios, safety corpora, intent set, runner, reports

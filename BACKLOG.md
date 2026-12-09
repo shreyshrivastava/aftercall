@@ -18,10 +18,10 @@ Priority order. Status lives in PROGRESS.md.
 | B-12 | P9 | Compliance pack |
 | B-13 | P10 | System design document |
 | B-14 | P11 | Single-command demo, DEMO.md, transcript |
-| B-15 | later | Real LLM provider adapters, with evals run against them |
+| B-15 | done | Real LLM provider adapters, with evals run against them |
 | B-16 | later | Real voice: LiveKit Agents and a SIP trunk |
 | B-17 | later | Postgres persistence, durable queue, worker process |
-| B-18 | later | Admin console (WCAG 2.2 AA), RBAC, authentication |
+| B-18 | done (partial) | Staff console (WCAG 2.2 AA, axe-gated): handover queue with claims, calls, transcripts, patients. Still to do: per-user auth (CIS2/OIDC) and RBAC, replacing the shared token |
 | B-19 | later | Feature flags (auto-booking, clinical KB answers) |
 | B-20 | later | Encryption at rest with KMS, secret manager integration |
 | B-21 | later | Interpreter access and a text-based alternative channel |

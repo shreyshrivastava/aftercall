@@ -1,11 +1,14 @@
 """PatientFlow public API: Emma handoffs, follow-up plans, call outcomes, data subject requests."""
 
+import os
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from patientflow.api.console import console_router
+from patientflow.dialogue.agent import CallResult
 from patientflow.log import event
 from patientflow.scheduler.planner import Job, PlanConfig, Scheduler
 from patientflow.synthetic import PATIENTS
@@ -26,7 +29,7 @@ class OutcomeIn(BaseModel):
     at: datetime
 
 
-def create_app(scheduler: Scheduler | None = None) -> FastAPI:
+def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallResult]] | None = None) -> FastAPI:
     app = FastAPI(title="PatientFlow API", version="0.1.0")
     sched = scheduler or Scheduler()
     idem: dict[str, Any] = {}
@@ -90,5 +93,9 @@ def create_app(scheduler: Scheduler | None = None) -> FastAPI:
         """Erasure/objection path: stops processing. Clinical record retention still applies (REVIEW_NEEDED)."""
         return opt_out(patient_ref)
 
+    if calls is None and os.environ.get("CONSOLE_DEMO") == "1":
+        from patientflow.harness import demo_calls  # demo only: replays synthetic scenarios
+        calls = demo_calls(datetime.now(UTC))
+    app.include_router(console_router(calls or [], audit))
     app.state.audit = audit
     return app
