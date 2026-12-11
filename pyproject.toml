@@ -11,6 +11,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest==8.3.4", "pytest-cov==6.0.0", "ruff==0.9.6", "mypy==1.15.0"]
+voice = ["mlx-whisper>=0.4"]  # Apple Silicon only: local speech-to-text for the voice demo
 
 [build-system]
 requires = ["hatchling"]

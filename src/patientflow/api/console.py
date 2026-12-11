@@ -39,7 +39,8 @@ def _patient(ref: str) -> dict[str, str]:
 
 def console_router(calls: list[tuple[str, CallResult]], audit: list[dict[str, Any]]) -> APIRouter:
     r = APIRouter(prefix="/console", dependencies=[Depends(require_staff)])
-    by_id = {c.call_id: (ref, c) for ref, c in calls}
+    def by_id() -> dict[str, tuple[str, CallResult]]:  # calls grows while live calls run
+        return {c.call_id: (ref, c) for ref, c in calls}
     claims: dict[str, dict[str, Any]] = {}
 
     def summary(ref: str, c: CallResult) -> dict[str, Any]:
@@ -77,7 +78,7 @@ def console_router(calls: list[tuple[str, CallResult]], audit: list[dict[str, An
 
     @r.post("/handovers/{call_id}/claim")
     def claim(call_id: str, body: ClaimIn) -> dict[str, Any]:
-        ref, c = by_id.get(call_id, (None, None))
+        ref, c = by_id().get(call_id, (None, None))
         if c is None or c.handover is None:
             raise HTTPException(404, "no handover for this call")
         if call_id in claims:
@@ -93,9 +94,9 @@ def console_router(calls: list[tuple[str, CallResult]], audit: list[dict[str, An
 
     @r.get("/calls/{call_id}")
     def call_detail(call_id: str) -> dict[str, Any]:
-        if call_id not in by_id:
+        if call_id not in by_id():
             raise HTTPException(404, "unknown call")
-        ref, c = by_id[call_id]
+        ref, c = by_id()[call_id]
         audit.append({"action": "read_transcript", "patient_ref": ref, "call_id": call_id, "at": datetime.now(UTC)})
         turns = [{"speaker": t.speaker, "text": t.text, "state": t.state.value, "interrupted": t.interrupted,
                   "red_flag": t.speaker == "caller" and rule_check(t.text) is not Risk.NONE} for t in c.turns]

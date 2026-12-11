@@ -25,6 +25,8 @@ Use the Tailwind name (`bg-surface`, `text-muted`) — never a raw hex in a comp
 | Success | `--color-ok` | `#007f3b` | Booked, resolved, verified |
 | Agent bubble | `--color-agent` | `#e8f1fa` | Agent turns in a transcript |
 | Patient bubble | `--color-patient` | `#ffffff` | Patient turns (with border) |
+| P1 tint | `--color-p1-tint` | `#fbeae8` | Background of unclaimed P1 rows and red-flag turns (ink 13:1, muted 5.6:1, brand link 5.9:1) |
+| Sidebar | `--color-sidebar` | `#002a6e` | Navigation sidebar and voice page header (white 14:1) |
 
 Priority is never shown by colour alone: every priority badge carries its text label (`P1 · 5 min`).
 
@@ -45,7 +47,7 @@ licence; do not add it. Numbers in tables and timers use `font-variant-numeric: 
 ## Tokens — Spacing & Shapes
 
 - Spacing steps: 4, 8, 12, 16, 24, 32, 48 (Tailwind 1, 2, 3, 4, 6, 8, 12). Card padding 24; gap between cards 24. Grid children that hold tables need `min-w-0` (Card has it).
-- Radius: 4 px (`rounded`) on cards, buttons, inputs and badges. No pills, no large radii.
+- Radius: 8 px (`rounded-card`) on cards, stat tiles and transcript bubbles; 4 px (`rounded`) on buttons, inputs and badges. Avatars are circles. No pills.
 - Borders: 1 px `--color-border`. P1 cards add a 4 px left border in `--color-p1`.
 - Shadow: none. Separation comes from borders and the page background.
 - Focus: `outline: 3px solid var(--color-ink); outline-offset: 0; background: var(--color-focus)` on
@@ -60,21 +62,28 @@ licence; do not add it. Numbers in tables and timers use `font-variant-numeric: 
   ink text and amber border; P3 muted fill white text.
 - **RiskTag** — risk name in plain words ("Emergency", "Mental health crisis"), same colour rules as priority.
 - **SlaTimer** — "Due in 4 min" / "Overdue by 12 min" (P1 colour, bold). Absolute time in `<time datetime>`.
-- **Card** — surface, border, radius 4, padding 24, `<section>` with an `<h2>`.
+- **Card** — surface, border, radius 8, padding 24, `<section>` with an `<h2>`.
+- **Avatar** — initials in a 36 px circle (patient: brand-dark on agent tint; AfterCall: white on brand). Always
+  `aria-hidden`: the name is written next to it and is never inside the link text.
 - **DataTable** — wrap in `relative overflow-x-auto` (the `relative` stops `sr-only` text escaping the scroller and widening the page at 320 px); real `<table>` with `<caption>` (can be visually hidden), `<th scope>`; rows 48 px; whole-row
   link via the first cell's link, not a clickable `<tr>`.
-- **Transcript** — ordered list of turns; agent left on `--color-agent`, patient right on white with border.
-  Each turn shows speaker as text ("AfterCall", "Patient"), not just alignment. Red-flag turns get a P1 left
-  border and a "Red flag" label. Interrupted (barge-in) turns end with "— interrupted".
+- **Transcript** — chat bubbles with avatars; agent left on `--color-agent`, patient right on white with border,
+  the corner nearest the avatar square. Each turn shows speaker as text ("AfterCall", "Patient"), not just
+  alignment. Red-flag turns get a 2 px P1 border on P1 tint and a white-on-red "Red flag" label. Interrupted (barge-in) turns end with "— interrupted".
 - **StatCard** — label (Label style), value (Stat style), one-line context in Meta.
 - **EmptyState** — one sentence saying what will appear here and why it's empty ("No one is waiting for a human.").
-- **Header** — brand-dark bar, product name "AfterCall" in white 700, nav links white, current page underlined
-  and `aria-current="page"`. Skip link to `#main` is the first focusable element.
+- **Sidebar** — `--color-sidebar`, 240 px, sticky, ≥ 1024 px; collapses to a top bar below. "AC" mark +
+  "AfterCall" in white 700; nav as a vertical list, current page white/15 fill, bold and `aria-current="page"`;
+  prototype notice at the bottom. Skip link to `#main` is the first focusable element.
+- **Handover row** — 4 px left rail in the priority colour (transparent once claimed); unclaimed P1 rows on P1 tint;
+  claimed rows muted.
+- **Waiting summary** — the overview leads with one number (people waiting for a human) and P1/P2/P3 tiles
+  counted from the unclaimed queue, each with its colour rail and a written response time.
 
 ## Layout
 
 - Max content width 1152 px (`max-w-6xl`), centred, 24 px side padding.
-- Overview: stat cards in a 4-column grid ≥ 1024 px, 2 columns ≥ 640 px, 1 below.
+- Overview: waiting summary first, then 3 stat cards (3 columns ≥ 640 px), then the most urgent handovers.
 - Detail pages: main column + 320 px side column ≥ 1024 px; stacked below.
 - Breakpoints: Tailwind defaults (`sm` 640, `lg` 1024). Must work at 320 px wide and 400% zoom (WCAG 1.4.10).
 

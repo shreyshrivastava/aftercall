@@ -43,7 +43,7 @@ def run_scenarios() -> list[dict]:  # type: ignore[type-arg]
             "opted_out": res.opted_out,
             "rag_cited": any(a["source_id"] for a in res.rag_answers),
             "rag_refused": any(a["source_id"] is None for a in res.rag_answers),
-            "voicemail": any("call us back" in t.text for t in res.turns),
+            "voicemail": any("call back on" in t.text for t in res.turns),
             "interrupted": any(t.interrupted for t in res.turns),
             "consented": any(b is State.PURPOSE_DISCLOSURE for _, b, _ in res.transitions),
         }

@@ -191,7 +191,7 @@ def test_unclear_readback_twice_is_treated_as_no() -> None:
 def test_consent_backchannel_does_not_interrupt_or_consent() -> None:
     a = Env().agent()
     r = a.run([ID_LINE, "yes", "ok"], barge_in={2: 1})
-    consent_prompt = next(t for t in r.turns if t.text.startswith("Thank you. This call"))
+    consent_prompt = next(t for t in r.turns if t.text.startswith("Lovely, thanks. Just so you know"))
     assert not consent_prompt.interrupted
     assert all(b is not State.PURPOSE_DISCLOSURE for _, b, _ in r.transitions)
 

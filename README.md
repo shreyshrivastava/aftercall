@@ -65,3 +65,14 @@ Full design: [docs/system-design.md](docs/system-design.md). Decisions: [docs/ad
 | **Nora** | A persona name to pair with Emma (Emma books, Nora follows up) |
 | **Onward** | Moves the patient on to the next step or the right person |
 | **CareLoop** | Ties to the Quantum Loop brand: closing the loop after care |
+
+## Real phone calls (Twilio)
+
+Twilio handles the phone line, speech-to-text and text-to-speech; AfterCall answers each turn via webhook.
+
+1. Create a Twilio account and buy a UK number (trial accounts can only call your verified number).
+2. `make api` then `ngrok http 8000`, and copy the https URL.
+3. Export `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (your Twilio number) and `PUBLIC_URL` (the ngrok URL) in the shell running both.
+4. `make call TO=+447...` (your own phone). Answer as synthetic patient PT-0001.
+
+Requests without a valid Twilio signature are rejected. Call only your own phone: patients are synthetic.

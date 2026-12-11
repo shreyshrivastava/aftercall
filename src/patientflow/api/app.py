@@ -12,6 +12,8 @@ from patientflow.dialogue.agent import CallResult
 from patientflow.log import event
 from patientflow.scheduler.planner import Job, PlanConfig, Scheduler
 from patientflow.synthetic import PATIENTS
+from patientflow.voice.twilio import twilio_router
+from patientflow.voice.web import web_voice_router
 
 
 class HandoffIn(BaseModel):
@@ -96,6 +98,9 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
     if calls is None and os.environ.get("CONSOLE_DEMO") == "1":
         from patientflow.harness import demo_calls  # demo only: replays synthetic scenarios
         calls = demo_calls(datetime.now(UTC))
-    app.include_router(console_router(calls or [], audit))
+    calls = [] if calls is None else calls  # one list: live calls show up in the staff console as they happen
+    app.include_router(twilio_router(calls))
+    app.include_router(web_voice_router(calls))
+    app.include_router(console_router(calls, audit))
     app.state.audit = audit
     return app

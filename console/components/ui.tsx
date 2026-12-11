@@ -58,7 +58,7 @@ export function SlaTimer({ dueBy, now, claimed }: { dueBy: string; now: number; 
 
 export function Card({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded border border-border bg-surface p-6 ${className}`}>
+    <section className={`min-w-0 rounded-card border border-border bg-surface p-6 ${className}`}>
       {title && <h2 className="mb-4 text-xl font-bold">{title}</h2>}
       {children}
     </section>
@@ -67,11 +67,22 @@ export function Card({ title, children, className = "" }: { title?: string; chil
 
 export function StatCard({ label, value, context }: { label: string; value: number | string; context?: string }) {
   return (
-    <div className="rounded border border-border bg-surface p-6">
-      <p className="text-sm font-semibold">{label}</p>
-      <p className="mt-1 text-4xl font-bold tabular-nums">{value}</p>
+    <div className="rounded-card border border-border bg-surface p-5">
+      <p className="text-sm font-semibold text-muted">{label}</p>
+      <p className="mt-2 text-3xl font-bold tabular-nums">{value}</p>
       {context && <p className="mt-1 text-sm text-muted">{context}</p>}
     </div>
+  );
+}
+
+/** Initials in a circle. Decorative: the name is always written next to it. */
+export function Avatar({ name, tone = "patient" }: { name: string; tone?: "patient" | "agent" }) {
+  const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const style = tone === "agent" ? "bg-brand text-white" : "bg-agent text-brand-dark";
+  return (
+    <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold ${style}`}>
+      {initials}
+    </span>
   );
 }
 

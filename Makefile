@@ -1,7 +1,7 @@
 export PYTHONPATH := src:.
 RUN := uv run --python 3.12
 
-.PHONY: test lint typecheck coverage evals demo api mock check
+.PHONY: test lint typecheck coverage evals demo api mock check console console-api console-check voice call
 test:
 	$(RUN) pytest -q
 lint:
@@ -26,3 +26,9 @@ console:
 	cd console && API_URL=http://localhost:8000 CONSOLE_TOKEN=dev-only-token npm run dev
 console-check:
 	cd console && npx next typegen && npx tsc --noEmit && npm run lint && npx playwright test
+
+call:  ## make call TO=+44... (run `make api` and ngrok first)
+	$(RUN) python -m patientflow.voice.twilio $(TO)
+
+voice:  ## call page http://localhost:8000/voice; run `make console` too and staff see each call live at :3000
+	VOICE_DEMO=1 CONSOLE_DEMO=1 CONSOLE_TOKEN=dev-only-token LLM_PROVIDER=open $(RUN) --group voice uvicorn patientflow.api.app:create_app --factory --port 8000
