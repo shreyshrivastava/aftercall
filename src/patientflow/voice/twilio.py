@@ -8,18 +8,23 @@ import hashlib
 import hmac
 import os
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qsl
 from xml.sax.saxutils import escape
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from patientflow.dialogue.agent import GREETING, CallAgent, CallResult
+from patientflow.dialogue.agent import GREETING, CallAgent
 from patientflow.dialogue.machine import State
 from patientflow.log import correlation_id, event
 from patientflow.synthetic import PATIENTS
 
 VOICE = 'voice="Polly.Amy-Neural" language="en-GB"'
+
+
+if TYPE_CHECKING:
+    from patientflow.store import Store
 
 
 def signature(token: str, url: str, params: dict[str, str]) -> str:
@@ -54,13 +59,12 @@ def start_call(patient: str, call_id: str) -> CallAgent:
     return agent
 
 
-def record(log: list[tuple[str, CallResult]], agent: CallAgent) -> None:
-    """Put the live call (newest first) where the staff console reads calls, replacing its previous state."""
-    log[:] = [(agent.p.patient_ref, agent.snapshot())] + [x for x in log if x[1].call_id != agent.call_id]
+def record(store: "Store", agent: CallAgent) -> None:
+    """Save the call so far where the staff console reads calls, so staff see it while it is live."""
+    store.save_call(agent.p.patient_ref, agent.snapshot())
 
 
-def twilio_router(log: list[tuple[str, CallResult]] | None = None) -> APIRouter:
-    log = [] if log is None else log
+def twilio_router(store: "Store") -> APIRouter:
     router = APIRouter(prefix="/twilio")
     calls: dict[str, CallAgent] = {}  # shortcut: in-memory, one process; move to Redis/Postgres for >1 worker
 
@@ -79,7 +83,7 @@ def twilio_router(log: list[tuple[str, CallResult]] | None = None) -> APIRouter:
         call_id = params.get("CallSid", "")
         agent = start_call(patient, call_id)
         calls[call_id] = agent
-        record(log, agent)
+        record(store, agent)
         event("twilio_call_answered", call_id=call_id)
         return Response(twiml(agent, 0), media_type="application/xml")
 
@@ -93,7 +97,7 @@ def twilio_router(log: list[tuple[str, CallResult]] | None = None) -> APIRouter:
         start = len(agent.turns)
         if speech := params.get("SpeechResult", "").strip():
             agent.handle(speech)
-            record(log, agent)
+            record(store, agent)
         if agent.sm.state is State.CLOSED:
             calls.pop(call_id)
         return Response(twiml(agent, start), media_type="application/xml")

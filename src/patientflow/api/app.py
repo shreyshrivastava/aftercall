@@ -11,6 +11,7 @@ from patientflow.api.console import console_router
 from patientflow.dialogue.agent import CallResult
 from patientflow.log import event
 from patientflow.scheduler.planner import Job, PlanConfig, Scheduler
+from patientflow.store import Store
 from patientflow.synthetic import PATIENTS
 from patientflow.voice.twilio import twilio_router
 from patientflow.voice.web import web_voice_router
@@ -36,7 +37,7 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
     sched = scheduler or Scheduler()
     idem: dict[str, Any] = {}
     plans: dict[str, PlanConfig] = {}
-    audit: list[dict[str, Any]] = []
+    store = Store()
 
     def keyed(key: str | None, fn: Any) -> Any:
         if not key:
@@ -54,7 +55,7 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
             plan_id = f"PLAN-{body.emma_call_id}"
             plans[plan_id] = body.plan
             jobs = sched.create_plan(plan_id, body.patient_ref, body.completed_at, body.plan)
-            audit.append({"action": "plan_created", "patient_ref": body.patient_ref, "at": datetime.now(UTC)})
+            store.audit("plan_created", body.patient_ref)
             event("handoff_accepted", plan_id=plan_id, patient_ref=body.patient_ref, jobs=len(jobs))
             return {"plan_id": plan_id, "jobs": [j.model_dump(mode="json") for j in jobs]}
         return keyed(idempotency_key, create)  # type: ignore[no-any-return]
@@ -63,7 +64,7 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
 
     @app.get("/patients/{patient_ref}/followups")
     def followups(patient_ref: str) -> dict[str, Any]:
-        audit.append({"action": "read_followups", "patient_ref": patient_ref, "at": datetime.now(UTC)})
+        store.audit("read_followups", patient_ref)
         jobs = [j.model_dump(mode="json") for j in sched.jobs.values() if j.patient_ref == patient_ref]
         return {"patient_ref": patient_ref, "opted_out": patient_ref in sched.opted_out, "jobs": jobs}
 
@@ -80,15 +81,15 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
     @app.post("/patients/{patient_ref}/opt-out")
     def opt_out(patient_ref: str) -> dict[str, Any]:
         removed = sched.opt_out(patient_ref)
-        audit.append({"action": "opt_out", "patient_ref": patient_ref, "at": datetime.now(UTC)})
+        store.audit("opt_out", patient_ref)
         return {"patient_ref": patient_ref, "cancelled_jobs": removed}
 
     @app.get("/patients/{patient_ref}/export")
     def export(patient_ref: str) -> dict[str, Any]:
         """Subject access request path (UK GDPR Art. 15). Staff-only behind RBAC in production."""
-        audit.append({"action": "sar_export", "patient_ref": patient_ref, "at": datetime.now(UTC)})
+        store.audit("sar_export", patient_ref)
         return {"patient_ref": patient_ref, "followups": followups(patient_ref),
-                "audit": [a for a in audit if a["patient_ref"] == patient_ref]}
+                "audit": store.audit_for(patient_ref)}
 
     @app.delete("/patients/{patient_ref}/followups")
     def erase(patient_ref: str) -> dict[str, Any]:
@@ -98,9 +99,10 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
     if calls is None and os.environ.get("CONSOLE_DEMO") == "1":
         from patientflow.harness import demo_calls  # demo only: replays synthetic scenarios
         calls = demo_calls(datetime.now(UTC))
-    calls = [] if calls is None else calls  # one list: live calls show up in the staff console as they happen
-    app.include_router(twilio_router(calls))
-    app.include_router(web_voice_router(calls))
-    app.include_router(console_router(calls, audit))
-    app.state.audit = audit
+    for ref, c in calls or []:  # save_call upserts, so restarting with a shared database adds no duplicates
+        store.save_call(ref, c)
+    app.include_router(twilio_router(store))
+    app.include_router(web_voice_router(store))
+    app.include_router(console_router(store))
+    app.state.store = store
     return app

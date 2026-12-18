@@ -13,6 +13,7 @@ from patientflow.dialogue.agent import CallResult
 from patientflow.handover.service import Priority
 from patientflow.log import event
 from patientflow.safety.engine import Risk, rule_check
+from patientflow.store import AlreadyClaimed, Store
 from patientflow.synthetic import PATIENTS
 from patientflow.voice.pipeline import CallOutcome
 
@@ -37,18 +38,18 @@ def _patient(ref: str) -> dict[str, str]:
     return {"patient_ref": ref, "name": p.full_name, "nhs_last3": p.nhs_number[-3:]}
 
 
-def console_router(calls: list[tuple[str, CallResult]], audit: list[dict[str, Any]]) -> APIRouter:
+def console_router(store: Store) -> APIRouter:
     r = APIRouter(prefix="/console", dependencies=[Depends(require_staff)])
-    def by_id() -> dict[str, tuple[str, CallResult]]:  # calls grows while live calls run
-        return {c.call_id: (ref, c) for ref, c in calls}
-    claims: dict[str, dict[str, Any]] = {}
+
+    def by_id() -> dict[str, tuple[str, CallResult]]:
+        return {c.call_id: (ref, c) for ref, c in store.calls()}
 
     def summary(ref: str, c: CallResult) -> dict[str, Any]:
         return {"call_id": c.call_id, **_patient(ref), "outcome": c.outcome.value, "final_state": c.final_state.value,
                 "verified": c.verified, "booked": c.booking is not None, "opted_out": c.opted_out,
                 "handover": c.handover.priority.value if c.handover else None, "turns": len(c.turns)}
 
-    def ticket(ref: str, c: CallResult) -> dict[str, Any]:
+    def ticket(ref: str, c: CallResult, claims: dict[str, dict[str, Any]]) -> dict[str, Any]:
         assert c.handover
         risk = max((rule_check(t.text) for t in c.turns if t.speaker == "caller"),
                    key=list(Risk).index, default=Risk.NONE)
@@ -58,7 +59,7 @@ def console_router(calls: list[tuple[str, CallResult]], audit: list[dict[str, An
 
     @r.get("/overview")
     def overview() -> dict[str, Any]:
-        now = datetime.now(UTC)
+        now, calls, claims = datetime.now(UTC), store.calls(), store.claims()
         tickets = [c.handover for _, c in calls if c.handover]
         return {"calls": len(calls),
                 "answered": sum(c.outcome is CallOutcome.ANSWERED for _, c in calls),
@@ -71,40 +72,43 @@ def console_router(calls: list[tuple[str, CallResult]], audit: list[dict[str, An
 
     @r.get("/handovers")
     def handovers() -> list[dict[str, Any]]:
-        open_ = [(ref, c) for ref, c in calls if c.handover]
+        claims = store.claims()
+        open_ = [(ref, c) for ref, c in store.calls() if c.handover]
         open_.sort(key=lambda x: (x[1].call_id in claims, _ORDER[x[1].handover.priority],  # type: ignore[union-attr]
                                   x[1].handover.due_by))  # type: ignore[union-attr]
-        return [ticket(ref, c) for ref, c in open_]
+        return [ticket(ref, c, claims) for ref, c in open_]
 
     @r.post("/handovers/{call_id}/claim")
     def claim(call_id: str, body: ClaimIn) -> dict[str, Any]:
         ref, c = by_id().get(call_id, (None, None))
         if c is None or c.handover is None:
             raise HTTPException(404, "no handover for this call")
-        if call_id in claims:
-            raise HTTPException(409, f"already claimed by {claims[call_id]['staff_name']}")
-        claims[call_id] = {"staff_name": body.staff_name, "at": datetime.now(UTC)}
-        audit.append({"action": "handover_claimed", "patient_ref": ref, "call_id": call_id, "at": datetime.now(UTC)})
+        try:
+            store.claim(call_id, body.staff_name)
+        except AlreadyClaimed as e:
+            raise HTTPException(409, f"already claimed by {e.staff_name}") from None
+        store.audit("handover_claimed", ref, call_id=call_id)
         event("handover_claimed", call_id=call_id)
-        return ticket(ref, c)  # type: ignore[arg-type]
+        return ticket(ref, c, store.claims())  # type: ignore[arg-type]
 
     @r.get("/calls")
     def call_list() -> list[dict[str, Any]]:
-        return [summary(ref, c) for ref, c in calls]
+        return [summary(ref, c) for ref, c in store.calls()]
 
     @r.get("/calls/{call_id}")
     def call_detail(call_id: str) -> dict[str, Any]:
-        if call_id not in by_id():
+        if (found := by_id().get(call_id)) is None:
             raise HTTPException(404, "unknown call")
-        ref, c = by_id()[call_id]
-        audit.append({"action": "read_transcript", "patient_ref": ref, "call_id": call_id, "at": datetime.now(UTC)})
+        ref, c = found
+        store.audit("read_transcript", ref, call_id=call_id)
         turns = [{"speaker": t.speaker, "text": t.text, "state": t.state.value, "interrupted": t.interrupted,
                   "red_flag": t.speaker == "caller" and rule_check(t.text) is not Risk.NONE} for t in c.turns]
-        return {**summary(ref, c), "turns": turns, "ticket": ticket(ref, c) if c.handover else None,
+        return {**summary(ref, c), "turns": turns, "ticket": ticket(ref, c, store.claims()) if c.handover else None,
                 "booking": c.booking, "rag_answers": c.rag_answers}
 
     @r.get("/patients")
     def patients() -> list[dict[str, Any]]:
+        calls = store.calls()
         return [{**_patient(ref), "calls": [summary(ref2, c) for ref2, c in calls if ref2 == ref]}
                 for ref in PATIENTS]
 

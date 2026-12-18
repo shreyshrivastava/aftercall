@@ -76,3 +76,17 @@ Twilio handles the phone line, speech-to-text and text-to-speech; AfterCall answ
 4. `make call TO=+447...` (your own phone). Answer as synthetic patient PT-0001.
 
 Requests without a valid Twilio signature are rejected. Call only your own phone: patients are synthetic.
+
+## Storage and running more than one server
+
+Call results, handover claims and the audit log are kept in a database (`src/patientflow/store.py`), so any
+number of API servers can share them and a restart loses nothing.
+
+- **`DATABASE_URL` unset:** an in-memory SQLite database. Fine for tests and a one-process demo; gone on restart.
+- **Postgres:** `make db` starts one in Docker, then
+  `export DATABASE_URL=postgresql+psycopg://postgres:devpw@localhost:55432/postgres` before `make voice`.
+- A handover can only be claimed once, even when two staff click Claim on different servers at the same moment.
+- Run the shared-database test against Postgres with `TEST_DATABASE_URL=<that url> uv run pytest tests/test_store.py`.
+
+Still per process: a call that is in progress (its conversation state), the follow-up scheduler and
+idempotency keys. Until those move to Redis, route each phone call to one server (sticky sessions).

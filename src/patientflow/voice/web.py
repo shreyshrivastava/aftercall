@@ -12,9 +12,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from patientflow.dialogue.agent import CallAgent, CallResult
+from patientflow.dialogue.agent import CallAgent
 from patientflow.dialogue.machine import State
 from patientflow.log import correlation_id
+from patientflow.store import Store
 from patientflow.voice.twilio import record, start_call
 
 PAGE = Path(__file__).parent / "static" / "voice.html"
@@ -41,8 +42,7 @@ class TurnIn(BaseModel):
     text: str = Field(max_length=500)
 
 
-def web_voice_router(log: list[tuple[str, CallResult]] | None = None) -> APIRouter:
-    log = [] if log is None else log
+def web_voice_router(store: Store) -> APIRouter:
     router = APIRouter(prefix="/voice")
     calls: dict[str, CallAgent] = {}  # shortcut: in-memory demo sessions, never used for real patients
 
@@ -51,7 +51,7 @@ def web_voice_router(log: list[tuple[str, CallResult]] | None = None) -> APIRout
             raise HTTPException(404)
 
     def reply(agent: CallAgent, start: int) -> dict[str, object]:
-        record(log, agent)
+        record(store, agent)
         ended = agent.sm.state is State.CLOSED
         if ended:
             calls.pop(agent.call_id, None)

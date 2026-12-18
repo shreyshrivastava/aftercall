@@ -1,0 +1,45 @@
+"""Two API processes on one database: both see every call, a handover is claimed once, restarts lose nothing."""
+
+import os
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from patientflow.api.app import create_app
+
+STAFF = {"Authorization": "Bearer t"}
+
+
+@pytest.fixture(params=["sqlite", "postgres"])
+def db_url(request: pytest.FixtureRequest, tmp_path: Path) -> str:
+    if request.param == "sqlite":
+        return f"sqlite:///{tmp_path / 'af.db'}"
+    url = os.environ.get("TEST_DATABASE_URL")  # e.g. postgresql+psycopg://postgres:pw@localhost:5432/postgres
+    if not url:
+        pytest.skip("set TEST_DATABASE_URL to run against Postgres")
+    from sqlalchemy import create_engine
+
+    from patientflow.store import meta
+    meta.drop_all(create_engine(url))
+    return url
+
+
+def test_servers_share_calls_and_claims(db_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    for k, v in {"DATABASE_URL": db_url, "VOICE_DEMO": "1", "CONSOLE_TOKEN": "t"}.items():
+        monkeypatch.setenv(k, v)
+    a, b = TestClient(create_app()), TestClient(create_app())
+    call = a.post("/voice/start?patient=PT-0004").json()["call_id"]
+    for text in ["Shrey Srivastava, case number 143", "yes", "yes", "I've got crushing chest pain"]:
+        a.post(f"/voice/{call}/turn", json={"text": text})
+
+    queue = b.get("/console/handovers", headers=STAFF).json()  # call ran on server a, staff read server b
+    assert queue[0]["call_id"] == call and queue[0]["priority"] == "P1"
+    assert a.post(f"/console/handovers/{call}/claim", headers=STAFF, json={"staff_name": "Dr Lee"}).status_code == 200
+    taken = b.post(f"/console/handovers/{call}/claim", headers=STAFF, json={"staff_name": "Nurse Ali"})
+    assert taken.status_code == 409 and "Dr Lee" in taken.json()["detail"]
+
+    restarted = TestClient(create_app())
+    assert restarted.get("/console/handovers", headers=STAFF).json()[0]["claimed_by"]["staff_name"] == "Dr Lee"
+    actions = [x["action"] for x in restarted.get("/patients/PT-0004/export").json()["audit"]]
+    assert "handover_claimed" in actions
