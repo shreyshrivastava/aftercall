@@ -9,9 +9,11 @@ from pydantic import BaseModel
 
 from aftercall.dialogue.machine import ALLOWED, State, StateMachine
 from aftercall.dialogue.scripts import (
+    ANYTHING_ELSE,
     CHECK_IN_QUESTION,
     CLARIFY,
     CONSENT_ASK,
+    GOODBYE,
     GREETING,
     HUMAN_ACK,
     OPT_OUT_ACK,
@@ -48,6 +50,14 @@ DECLINE_RE = re.compile(
     r"not (right )?now|none( of (them|those))?)"
     r"(\W+(for now|thanks|thank you|please|any ?more|then|at the moment|right now))*\W*$", re.I)
 NO_THANKS_RE = re.compile(r"^\W*(no|nope)(\W+(thanks|thank you))?\W*$", re.I)
+# The whole reply is a goodbye ("So that would be all. Thank you."). Anything extra in it goes to the model as usual.
+_BYE = r"(good ?)?bye|good ?night|have a (good|nice|lovely) (day|evening|one)"
+_DONE = r"that('?s| is|'?ll be|'?d be| will be| would be) (all|it|everything)|nothing else|i'?m (all )?(done|set)"
+_POLITE = (r"so|ok|okay|no|nope|yes|yeah|alright|right|great|lovely|perfect|well|i think|and|then|thank you|"
+           r"thanks|cheers|very much|so much|for (now|today|that|calling|your (help|time|call)|everything)|"
+           r"from me|you too|take care")
+GOODBYE_RE = re.compile(rf"^(\W*\b({_BYE}|{_DONE}|{_POLITE})\b)+\W*$", re.I)
+BYE_RE, DONE_RE = re.compile(rf"\b({_BYE})\b", re.I), re.compile(rf"\b({_DONE})\b", re.I)
 QUESTION_RE = re.compile(r"(\?$|^(what|when|where|how|why|who|can i|should i|do i|is it|will)\b)", re.I)
 
 
@@ -203,6 +213,10 @@ class CallAgent:
         st = self.sm.state
         if st is State.IDENTITY_VERIFICATION and not self.pending and parse_identity(text) != Claimed():
             return self._identity(text), False, False  # identity details: no intent model, which misreads them
+        if self._finished(text):
+            self.pending = None
+            self.sm.to(State.CLOSED, "caller said goodbye")
+            return GOODBYE, False, False
         if st is State.SCHEDULING and self.pending in (None, "booking") and (
                 DECLINE_RE.match(text) or not self.pending and NO_THANKS_RE.match(text)):
             self.pending = None
@@ -247,10 +261,21 @@ class CallAgent:
         if intent.intent is Intent.RESCHEDULE or st is State.SCHEDULING:
             return self._schedule(text), True, True
         if intent.intent is Intent.SYMPTOM_REPORT:
-            return f"{self._symptom()} Is there anything else, such as your appointment time?", True, True
+            return f"{self._symptom()} {ANYTHING_ELSE}", True, True
         # CONFIRM in CHECK_IN: patient is fine.
         self.sm.to(State.CLOSED, "check-in complete")
         return "That's really good to hear. Thanks for your time, and take care. Bye for now.", False, True
+
+    def _finished(self, text: str) -> bool:
+        if self.pending == "opt_out" or not GOODBYE_RE.match(text):
+            return False
+        if self.pending and re.match(r"\W*(yes|yeah)\b", text, re.I):  # "yes, thanks, bye" to a slot means book it
+            return False
+        if self.pending in ("dob", "consent"):  # "yes, that's it" answers these; only a real goodbye ends the call
+            return bool(BYE_RE.search(text))
+        # After "Is there anything else?", a plain "no" or "thank you" is a goodbye too.
+        return bool(BYE_RE.search(text) or DONE_RE.search(text)) or (
+            ANYTHING_ELSE in self.last_prompt and not re.match(r"\W*(yes|yeah)\b", text, re.I))
 
     def _symptom(self) -> str:
         """Non-red-flag symptom: no advice; logged for clinician review."""

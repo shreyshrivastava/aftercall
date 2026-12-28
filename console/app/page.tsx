@@ -1,7 +1,9 @@
 import { Suspense } from "react";
-import { api, serverNow, type Overview, type Priority, type Ticket } from "@/lib/api";
+import { api, serverNow, type CallSummary, type Overview, type Priority, type Ticket } from "@/lib/api";
+import { callResult } from "@/lib/format";
+import { LiveRefresh } from "@/components/live-refresh";
 import { HandoverTable } from "@/components/handover-table";
-import { Card, Loading, PageTitle, StatCard, TextLink } from "@/components/ui";
+import { Avatar, Card, Loading, PageTitle, StatCard, TextLink } from "@/components/ui";
 
 export default function OverviewPage() {
   return (
@@ -9,6 +11,7 @@ export default function OverviewPage() {
       <PageTitle lede="Who needs a human, and how soon. Figures cover every follow-up call AfterCall has made.">
         Overview
       </PageTitle>
+      <LiveRefresh />
       <Suspense fallback={<Loading label="overview" />}>
         <Stats />
       </Suspense>
@@ -17,7 +20,11 @@ export default function OverviewPage() {
 }
 
 async function Stats() {
-  const [o, queue] = await Promise.all([api<Overview>("/overview"), api<Ticket[]>("/handovers")]);
+  const [o, queue, calls] = await Promise.all([
+    api<Overview>("/overview"),
+    api<Ticket[]>("/handovers"),
+    api<CallSummary[]>("/calls"),
+  ]);
   const pct = (n: number) => (o.calls ? `${Math.round((100 * n) / o.calls)}% of calls` : "");
   const now = await serverNow();
   const open = queue.filter((t) => !t.claimed_by);
@@ -55,6 +62,21 @@ async function Stats() {
         <StatCard label="Identity verified" value={o.verified} context={pct(o.verified)} />
         <StatCard label="Appointments booked" value={o.booked} context={`${o.opted_out} patients opted out`} />
       </div>
+      <Card title="Latest calls">
+        <ul className="grid gap-3">
+          {calls.slice(0, 5).map((c) => (
+            <li key={c.call_id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Avatar name={c.name} />
+              <TextLink href={`/calls/${c.call_id}`}>{c.name}</TextLink>
+              <span className={c.final_state === "CLOSED" ? "text-muted" : "font-semibold"}>{callResult(c)}</span>
+              <span className="text-sm text-muted">{c.call_id}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4">
+          <TextLink href="/calls">See all calls</TextLink>
+        </p>
+      </Card>
       <Card title="Most urgent">
         <HandoverTable tickets={urgent} now={now} caption="The five most urgent unclaimed handovers" compact />
         <p className="mt-4">

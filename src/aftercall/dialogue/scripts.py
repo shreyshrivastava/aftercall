@@ -20,4 +20,6 @@ HUMAN_ACK = "Of course. I'll get someone from the team to speak with you."
 NO_REPLY = "I can't hear anything, so I'll end the call here. Someone from the team will be in touch. Bye for now."
 SYSTEM_FAULT = ("I'm sorry, something's gone wrong on my side. If this is an emergency, please call 999 now. For "
                 "urgent advice, call NHS 111. Someone from the team will call you back.")
+ANYTHING_ELSE = "Is there anything else, such as your appointment time?"
+GOODBYE = "Thanks for your time today. Take care, bye for now."
 CLARIFY = "Sorry, I didn't quite catch that. Could you say it another way?"

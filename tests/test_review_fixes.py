@@ -2,12 +2,14 @@
 
 import threading
 from datetime import UTC, date, datetime, time
+from time import perf_counter
 
 import pytest
 from fastapi.testclient import TestClient
 
 from aftercall.api.app import create_app
-from aftercall.dialogue.agent import CallAgent, CallResult
+from aftercall.dialogue.agent import GOODBYE_RE, CallAgent, CallResult
+from aftercall.dialogue.scripts import GOODBYE
 from aftercall.harness import Env
 from aftercall.identity import parse_identity
 from aftercall.safety.engine import Risk, rule_check
@@ -203,3 +205,57 @@ def test_expired_answers_are_not_read_out() -> None:
     late = datetime(2030, 1, 1, 10, tzinfo=UTC)
     assert Env().agent(offline=True).run(lines).rag_answers[0]["source_id"]
     assert Env().agent(offline=True, now=late).run(lines).rag_answers[0]["source_id"] is None
+
+
+SYMPTOM = "It is getting better. I still have a few headaches at night"
+
+
+@pytest.mark.parametrize("bye", ["So that would be all. Thank you.", "That would be all. Thank you.",
+                                 "No, that's all, thank you",
+                                 "No thank you", "no", "Thanks very much, goodbye", "Nothing else, thanks. Bye bye!"])
+def test_goodbye_ends_the_call_kindly(bye: str) -> None:
+    r = call(SYMPTOM, bye)
+    assert r.turns[-1].text == GOODBYE and r.final_state.value == "CLOSED" and not r.opted_out
+    assert r.handover and "symptom" in r.handover.summary  # staff still hear about the headaches
+
+
+def test_goodbye_works_before_and_during_booking() -> None:
+    assert Env().agent(offline=True).run(["Sorry, goodbye", "bye"]).turns[-1].text == GOODBYE
+    r = call("Can you book me an appointment?", "that's all, thanks")
+    assert r.turns[-1].text == GOODBYE and r.booking is None
+
+
+@pytest.mark.parametrize("yes", ["Yes, that's it", "yes thanks, bye"])
+def test_yes_with_a_goodbye_still_books_the_slot(yes: str) -> None:
+    assert call("Can you book me an appointment?", yes).booking
+
+
+def test_goodbye_check_is_fast_on_long_input() -> None:
+    start = perf_counter()
+    assert not GOODBYE_RE.match("bye " * 2000 + "x")
+    assert perf_counter() - start < 1
+
+
+def test_polite_words_are_not_always_goodbye() -> None:
+    who, ok, _ = ID
+    r = Env().agent(offline=True).run([who, "Yes, that's it", ok, SYMPTOM,
+                                              "yes please, can you book me in for Friday", "yes"])
+    assert r.verified and r.booking  # "yes, that's it" confirmed the date of birth
+    assert call("That's all well and good but I have chest pain").handover.priority == "P1"  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(("said", "staff_told"), [
+    ("It is getting better. I still have few headaches in night sometimes but it is overall better.", True),
+    ("Much better, the pain comes back now and then", True),
+    ("My headaches are much better, thank you", False),
+])
+def test_lingering_symptom_reaches_staff_when_the_model_hears_better(said: str, staff_told: bool) -> None:
+    class Model:  # what Qwen sometimes answers
+        def complete_json(self, system: str, user: str) -> str:
+            return '{"intent": "confirm", "confidence": 0.95}'
+    agent = start_call("PT-0001", "C1")
+    for line in ID:
+        agent.handle(line)
+    agent.llm = Model()
+    agent.handle(said)
+    assert bool(agent.result.get("handover")) is staff_told

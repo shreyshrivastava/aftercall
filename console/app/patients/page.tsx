@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LiveRefresh } from "@/components/live-refresh";
 import { api, type PatientCalls } from "@/lib/api";
 import { callResult } from "@/lib/format";
 import { Card, EmptyState, Loading, PageTitle, PriorityBadge, TextLink } from "@/components/ui";
@@ -10,6 +11,7 @@ export default function PatientsPage() {
   return (
     <>
       <PageTitle lede="Each patient on a follow-up plan and every call AfterCall made to them.">Patients</PageTitle>
+      <LiveRefresh />
       <Suspense fallback={<Loading label="patients" />}>
         <PatientList />
       </Suspense>

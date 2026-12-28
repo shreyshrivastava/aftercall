@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LiveRefresh } from "@/components/live-refresh";
 import { api, type CallSummary } from "@/lib/api";
 import { callResult, OUTCOME } from "@/lib/format";
 import { Card, EmptyState, Loading, PageTitle, PriorityBadge, TextLink } from "@/components/ui";
@@ -11,6 +12,7 @@ export default function CallsPage() {
   return (
     <>
       <PageTitle lede="Every follow-up call, with what happened. Open a call to read the full transcript.">Calls</PageTitle>
+      <LiveRefresh />
       <Card>
         <Suspense fallback={<Loading label="calls" />}>
           <CallTable />

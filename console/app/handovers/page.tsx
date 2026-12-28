@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LiveRefresh } from "@/components/live-refresh";
 import { api, serverNow, type Ticket } from "@/lib/api";
 import { HandoverTable } from "@/components/handover-table";
 import { Card, Loading, PageTitle } from "@/components/ui";
@@ -12,6 +13,7 @@ export default function HandoversPage() {
       <PageTitle lede="Sorted by urgency: priority first, then response time. Claim a handover before you call the patient, so no one else does.">
         Handover queue
       </PageTitle>
+      <LiveRefresh />
       <Card>
         <Suspense fallback={<Loading label="handovers" />}>
           <Queue />

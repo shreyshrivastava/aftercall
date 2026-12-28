@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { api, serverNow, ApiError, type CallDetail } from "@/lib/api";
 import { callResult, OUTCOME } from "@/lib/format";
+import { LiveRefresh } from "@/components/live-refresh";
 import { ClaimForm } from "@/components/claim-form";
 import {
   Avatar,
@@ -42,6 +43,7 @@ async function Call({
   const now = await serverNow();
   return (
     <>
+      {c.final_state !== "CLOSED" && <LiveRefresh />}
       <div className="mb-8 flex items-center gap-4">
         <Avatar name={c.name} />
         <div>

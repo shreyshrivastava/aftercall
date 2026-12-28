@@ -88,6 +88,9 @@ class RuleBasedLLM:
 
 
 CONFIDENCE_THRESHOLD = 0.7
+_SYMPTOM_RE = re.compile(next(p for i, p, _ in _RULES if i is Intent.SYMPTOM_REPORT), re.I)
+_LINGERS_RE = re.compile(r"\b(still|sometimes|occasional(ly)?|now and (then|again)|on and off|comes? back|came back|"
+                         r"not (fully|completely|quite|totally))\b", re.I)
 
 
 def recognise(llm: LLMProvider, utterance: str) -> IntentResult:
@@ -98,4 +101,7 @@ def recognise(llm: LLMProvider, utterance: str) -> IntentResult:
         return IntentResult(intent=Intent.UNKNOWN, confidence=0.0)
     if result.confidence < CONFIDENCE_THRESHOLD:
         return IntentResult(intent=Intent.UNKNOWN, confidence=result.confidence, slots=result.slots)
+    if result.intent is Intent.CONFIRM and _LINGERS_RE.search(utterance) and _SYMPTOM_RE.search(utterance):
+        # "Better overall, but I still get headaches": the model often hears only "better", and staff would never know.
+        return result.model_copy(update={"intent": Intent.SYMPTOM_REPORT})
     return result

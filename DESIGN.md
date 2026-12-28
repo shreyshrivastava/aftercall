@@ -83,7 +83,8 @@ licence; do not add it. Numbers in tables and timers use `font-variant-numeric: 
 ## Layout
 
 - Max content width 1152 px (`max-w-6xl`), centred, 24 px side padding.
-- Overview: waiting summary first, then 3 stat cards (3 columns ≥ 640 px), then the most urgent handovers.
+- Overview: waiting summary first, then 3 stat cards (3 columns ≥ 640 px), then the latest calls, then the most urgent handovers.
+- Lists refresh every 3 seconds, but wait while the mouse is on a row or someone is typing.
 - Detail pages: main column + 320 px side column ≥ 1024 px; stacked below.
 - Breakpoints: Tailwind defaults (`sm` 640, `lg` 1024). Must work at 320 px wide and 400% zoom (WCAG 1.4.10).
 

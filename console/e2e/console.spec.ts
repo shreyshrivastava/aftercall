@@ -66,3 +66,40 @@ for (const path of ["/", "/handovers", "/calls", "/calls/CALL-emergency_after_ve
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 });
+
+test("a call appears and updates on its own, with no reload", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByText(/^Loading/)).toHaveCount(0);
+  const say = (id: string, text: string) => request.post(`http://localhost:8100/voice/${id}/turn`, { data: { text } });
+  const { call_id: id } = await (await request.post("http://localhost:8100/voice/start?patient=PT-0004")).json();
+  const row = page.getByRole("listitem").filter({ hasText: id });
+  await expect(row).toContainText("Shrey Srivastava");
+  await expect(row).toContainText("In progress");
+  await row.getByRole("link").click();
+  await say(id, "Shrey Srivastava, case number 143");
+  await expect(page.getByText("Shrey Srivastava, case number 143")).toBeVisible();
+  for (const text of ["yes", "yes", "I still get headaches", "That would be all. Thank you."]) await say(id, text);
+  await expect(page.getByText("bye for now")).toBeVisible();
+  await page.goto("/");
+  await expect(row).toContainText("Passed to staff");
+});
+
+test("live updates do not wipe a name being typed", async ({ page }) => {
+  await page.goto("/handovers");
+  const box = page.getByLabel("Your name").last();
+  await box.fill("Nurse Half");
+  await page.waitForTimeout(3500);
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.waitForTimeout(3500);
+  await expect(box).toHaveValue("Nurse Half");
+});
+
+test("a row under the mouse stays put until the mouse leaves", async ({ page, request }) => {
+  await page.goto("/calls");
+  await page.getByRole("row").nth(1).hover();
+  const { call_id: id } = await (await request.post("http://localhost:8100/voice/start?patient=PT-0004")).json();
+  await page.waitForTimeout(3500);
+  await expect(page.getByText(id)).toHaveCount(0);
+  await page.getByRole("heading", { level: 1 }).hover();
+  await expect(page.getByText(id).first()).toBeVisible();
+});

@@ -82,7 +82,6 @@ The test sets are small and I wrote them myself, so a clinician needs to write t
 
 - The booking diary is a mock, and it offers bank holidays.
 - The call ends after one booking.
-- "No, that's all, thank you" can be mistaken for opting out.
 - An attack inside the same sentence as a symptom can still get through.
 - I haven't properly tested accents, speech difficulties or noisy phone lines.
 - It only speaks English.

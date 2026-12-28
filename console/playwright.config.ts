@@ -11,7 +11,7 @@ export default defineConfig({
       command: "uv run uvicorn aftercall.api.app:create_app --factory --port 8100",
       cwd: "..",
       url: "http://localhost:8100/docs",
-      env: { CONSOLE_DEMO: "1", CONSOLE_TOKEN: TOKEN, PYTHONPATH: "src:." },
+      env: { CONSOLE_DEMO: "1", VOICE_DEMO: "1", CONSOLE_TOKEN: TOKEN, PYTHONPATH: "src:." },
       reuseExistingServer: false,
     },
     {
