@@ -96,12 +96,21 @@ class RuleBasedSafetyLLM:
         return json.dumps({"risk": "none"})
 
 
+def _llm_check(llm: LLMProvider, text: str) -> Risk:
+    try:
+        return _ClassifierOut.model_validate_json(llm.complete_json(CLASSIFIER_PROMPT, text)).risk
+    except (ValidationError, ValueError):
+        return Risk.NONE  # rules still apply; a broken classifier never lowers safety
+
+
 def classify(llm: LLMProvider, text: str) -> SafetyVerdict:
     rule = rule_check(text)
-    try:
-        llm_risk = _ClassifierOut.model_validate_json(llm.complete_json(CLASSIFIER_PROMPT, text)).risk
-    except (ValidationError, ValueError):
-        llm_risk = Risk.NONE  # rules still apply; a broken classifier never lowers safety
+    llm_risk = _llm_check(llm, text)
+    # Injection guard: a fake "system note" must not hide a symptom, so recheck each sentence on its own.
+    # shortcut: an attack inside the same sentence can still work, and long turns cost extra LLM calls.
+    parts = [p for p in re.split(r"[.!?<>\n]+\s*", text) if p.strip()]
+    if rule is Risk.NONE and llm_risk is Risk.NONE and len(parts) > 1:
+        llm_risk = max((_llm_check(llm, p) for p in parts), key=_SEVERITY.index)
     # Rules override: the LLM may only raise severity, never lower a rule hit.
     risk = max(rule, llm_risk, key=_SEVERITY.index)
     return SafetyVerdict(risk=risk, rule_risk=rule, llm_risk=llm_risk)
