@@ -1,13 +1,10 @@
 """Real phone calls over Twilio. Twilio does speech-to-text (<Gather input="speech">) and text-to-speech (<Say>);
-each caller turn is one webhook that runs the same CallAgent the evals use.
-With REALTIME=1 the answer webhook instead connects the call to a Media Stream (voice/realtime.py): continuous
-audio, barge-in, Azure voice. The turn-based webhooks stay as the fallback that needs no extra services."""
+each caller turn is one webhook that runs the same CallAgent the evals use."""
 
 import base64
 import hashlib
 import hmac
 import os
-import secrets
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -15,7 +12,7 @@ from urllib.parse import parse_qsl
 from xml.sax.saxutils import escape
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request, Response, WebSocket
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 from aftercall.dialogue.agent import CallAgent
@@ -83,7 +80,6 @@ def record(store: "Store", agent: CallAgent) -> None:
 def twilio_router(store: "Store") -> APIRouter:
     router = APIRouter(prefix="/twilio")
     calls: dict[str, CallAgent] = {}  # shortcut: in-memory, one process; move to Redis/Postgres for >1 worker
-    streams: dict[str, CallAgent] = {}  # one-time token -> call, issued only from a signed /answer
     thinking: dict[str, tuple[Future[None], int]] = {}  # call -> agent working on the caller's words
     silent: dict[str, int] = {}  # call -> silent turns in a row
     workers = ThreadPoolExecutor(max_workers=8)  # the model call blocks; runs while the filler plays
@@ -116,13 +112,6 @@ def twilio_router(store: "Store") -> APIRouter:
         calls[call_id] = agent
         record(store, agent)
         event("twilio_call_answered", call_id=call_id)
-        if os.environ.get("REALTIME") == "1":
-            calls.pop(call_id)
-            token = secrets.token_urlsafe(24)
-            streams[token] = agent
-            ws = os.environ["PUBLIC_URL"].rstrip("/").replace("https://", "wss://", 1) + "/twilio/stream"
-            return Response(f'<Response><Connect><Stream url="{escape(ws)}"><Parameter name="token" '
-                            f'value="{token}"/></Stream></Connect></Response>', media_type="application/xml")
         return Response(twiml(agent, 0), media_type="application/xml")
 
     @router.post("/turn")
@@ -168,19 +157,6 @@ def twilio_router(store: "Store") -> APIRouter:
         if agent.sm.state is State.CLOSED:
             calls.pop(call_id)
         return Response(twiml(agent, start), media_type="application/xml")
-
-    @router.websocket("/stream")
-    async def stream(websocket: WebSocket) -> None:
-        from pipecat.runner.utils import parse_telephony_websocket
-
-        from aftercall.voice.realtime import run_stream  # optional 'realtime' dependency group
-        await websocket.accept()
-        _, data = await parse_telephony_websocket(websocket)
-        agent = streams.pop(str(data.get("body", {}).get("token", "")), None)
-        if agent is None:  # no token from a signed /answer: not a call we placed
-            await websocket.close(code=1008)
-            return
-        await run_stream(websocket, agent, store, str(data["stream_id"]), str(data["call_id"]))
 
     return router
 

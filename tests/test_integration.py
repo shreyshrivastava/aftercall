@@ -12,8 +12,7 @@ from aftercall.handover.service import HandoverSummary, Priority, make_ticket
 from aftercall.harness import Env
 from aftercall.identity import parse_identity
 from aftercall.safety.engine import Risk
-from aftercall.tools.gateway import Slot, ToolError, ToolGateway
-from aftercall.tools.im1 import Im1Adapter
+from aftercall.tools.gateway import ToolError, ToolGateway
 from aftercall.tools.resilience import CircuitBreaker, CircuitOpen, TransientError, retry
 from aftercall.voice.pipeline import SimulatedTelephony, end_of_turn_silence_ms, is_backchannel
 from evals.run_evals import chaos_eval, run_scenarios
@@ -57,13 +56,9 @@ def test_booking_api_down_falls_back_to_callback() -> None:
     assert r.booking is None and r.final_state.value == "CLOSED"
 
 
-def test_cancel_after_booking() -> None:
-    a = Env().agent()
-    a.run([ID_LINE, "yes", "yes", "can I reschedule", "yes"])
-    assert a.result["booking"]
-    a.sm.state = a.sm.state.__class__("CHECK_IN")  # simulate continued conversation
-    a.handle("actually please cancel my appointment")
-    assert a.result["cancelled"]["status"] == "cancelled"
+def test_cancel_request_goes_to_staff() -> None:
+    r = Env().agent().run([ID_LINE, "yes", "yes", "please cancel my appointment"])
+    assert r.handover and r.callback and "asked reception to cancel" in r.turns[-1].text
 
 
 def test_symptom_then_reschedule_and_retry_failed_escalation() -> None:
@@ -201,45 +196,6 @@ def test_turn_detector() -> None:
     assert end_of_turn_silence_ms("yes", 500) == 250
     assert end_of_turn_silence_ms("I have been feeling quite tired lately", 500) == 500
     assert is_backchannel("Mm") and is_backchannel("okay.") and not is_backchannel("ok I'd like to cancel")
-
-
-def _fake_practice_systems() -> tuple[httpx.Client, list[httpx.Request]]:
-    seen: list[httpx.Request] = []
-
-    def handler(req: httpx.Request) -> httpx.Response:
-        seen.append(req)
-        if req.method == "GET" and req.url.path == "/Slot":
-            return httpx.Response(200, json={"resourceType": "Bundle", "entry": [
-                {"resource": {"resourceType": "Schedule", "id": "S1"}},
-                {"resource": {"resourceType": "Slot", "id": "SL-9", "start": "2026-12-08T09:00:00+00:00"}}]})
-        if req.url.path.startswith("/Appointment"):
-            status = json.loads(req.content)["status"]
-            return httpx.Response(200 if req.method == "PUT" else 201, json={"id": "APT-1", "status": status})
-        return httpx.Response(201, json={"id": "X-1"})
-
-    return httpx.Client(transport=httpx.MockTransport(handler), base_url="http://practice"), seen
-
-
-def test_im1_adapter_shapes_and_keys() -> None:
-    client, seen = _fake_practice_systems()
-    gw = Im1Adapter(client)
-    assert gw.free_slots() == [Slot(slot_id="SL-9", start="2026-12-08T09:00:00+00:00")]
-    assert gw.book("PT-0001", "SL-9", "c1")["appointment_id"] == "APT-1"
-    assert gw.cancel("APT-1", "c1")["status"] == "cancelled"
-    assert gw.request_callback("PT-0001", "r", "P3", "c1")["callback_id"] == "X-1"
-    assert gw.escalate("PT-0001", "P1", "s", 5, "c1")["ticket_id"] == "X-1"
-    body = json.loads(seen[1].content)
-    assert body["resourceType"] == "Appointment" and body["slot"] == [{"reference": "Slot/SL-9"}]
-    assert [r.url.path for r in seen[2:]] == ["/Appointment/APT-1", "/accurx/tasks", "/emma-hub/tickets"]
-    assert all("idempotency-key" in r.headers for r in seen[1:])
-
-
-def test_call_runs_against_im1_adapter() -> None:
-    client, _ = _fake_practice_systems()
-    a = Env().agent()
-    a.tools = Im1Adapter(client)
-    r = a.run([ID_LINE, "yes", "yes", "can I rearrange for Tuesday", "yes"])
-    assert r.booking and r.booking["slot_id"] == "SL-9"
 
 
 def test_no_with_another_day_offers_that_day() -> None:

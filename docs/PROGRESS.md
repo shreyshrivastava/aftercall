@@ -29,7 +29,7 @@ Last updated 2026-12-05. Every figure below comes from `make check` on that date
 ## 2026-12-05 — EMMA alignment (ADR-007)
 - Read-back confirmations for identity, consent, booking and opt-out; only an explicit yes counts, and backchannels re-ask. An unconfirmed opt-out at hang-up is honoured.
 - Lexical turn-detector stub (250–1000 ms around a 500 ms base) and backchannel-aware barge-in. A real model is still to come with the voice pipeline (B-16).
-- `ClinicalTools` protocol and `Im1Adapter` (GP Connect shapes, Accurx tasks, EMMA Hub tickets), tested against a fake transport only (R-23).
+- `ClinicalTools` protocol and `Im1Adapter` (GP Connect shapes, Accurx tasks, EMMA Hub tickets), tested against a fake transport only (R-23). The adapter was removed on 2026-12-28 because nothing used it.
 - `make check`: 42 tests, coverage 96.8%, 27/27 scenarios, every gate passing.
 
 ## 2026-12-05 — Open-weights LLM provider

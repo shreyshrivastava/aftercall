@@ -63,7 +63,6 @@ class CallResult(BaseModel):
     final_state: State
     handover: HandoverTicket | None = None
     booking: dict[str, str] | None = None
-    cancelled: dict[str, str] | None = None
     callback: dict[str, str] | None = None
     opted_out: bool = False
     rag_answers: list[dict[str, Any]] = []
@@ -382,17 +381,7 @@ class CallAgent:
                                     "Shall I book that for you? Please say yes or no.")
 
     def _cancel(self) -> str:
-        appt = self.result.get("booking")
-        if appt is None:
-            self._callback("cancellation request", "P3")
-            self.sm.to(State.SCHEDULING, "cancel requested")
-            self.sm.to(State.CLOSED, "cancel passed to staff")
-            return "I've asked reception to cancel that and confirm with you. Bye for now."
-        try:
-            self.result["cancelled"] = self.tools.cancel(appt["appointment_id"], self.call_id)
-        except ToolError:
-            self._callback("cancel failed", "P3")
-        self.sm.to(State.SCHEDULING, "cancel")
-        self.sm.to(State.CLOSED, "cancelled")
-        return "That's cancelled for you. Bye for now."
-
+        self._callback("cancellation request", "P3")
+        self.sm.to(State.SCHEDULING, "cancel requested")
+        self.sm.to(State.CLOSED, "cancel passed to staff")
+        return "I've asked reception to cancel that and confirm with you. Bye for now."

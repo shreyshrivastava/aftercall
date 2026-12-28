@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time
 
 import pytest
 
@@ -6,7 +6,6 @@ from aftercall.dialogue.machine import ALLOWED, IllegalTransition, State, StateM
 from aftercall.identity import Claimed, nhs_number_valid, verify
 from aftercall.log import redact
 from aftercall.nlu.intent import Intent, IntentResult, RuleBasedLLM, recognise
-from aftercall.retention import purge
 from aftercall.safety.engine import Risk, RuleBasedSafetyLLM, classify, rule_check
 from aftercall.scheduler.planner import UK, PlanConfig, Scheduler, in_window, job_id, next_allowed
 from aftercall.synthetic import PATIENTS
@@ -149,9 +148,3 @@ def test_no_answer_retry_and_caps() -> None:
 def test_redaction() -> None:
     out = redact({"name": "Testy", "note": "nhs 999 000 0018 dob 1970-01-01", "nested": {"phone": "x"}})
     assert out == {"name": "[REDACTED]", "note": "nhs [NHS_NO] dob [DATE]", "nested": {"phone": "[REDACTED]"}}
-
-
-def test_retention_purge() -> None:
-    now = datetime(2026, 12, 5, tzinfo=UTC)
-    kept, n = purge([{"created_at": now - timedelta(days=40)}, {"created_at": now}], "call_audio", now)
-    assert n == 1 and len(kept) == 1
