@@ -76,7 +76,7 @@ Run on 28 December 2026 with Qwen3 8B on a laptop. [Full report](evals/reports/q
 | Duplicate bookings in 1,000 runs with forced faults | 0 |
 | Typical reply time (target 1.5 s) | **2.3 s, missed** |
 
-The test sets are small and I wrote them myself, so a clinician needs to write their own before any pilot. Reply time comes from a simulation that includes real Qwen timings, not from phone calls. The one emergency Qwen missed was "I can't stay awake".
+The test sets are small and I wrote them myself, so a clinician needs to write their own before any pilot. Reply time comes from a simulation that includes real Qwen timings, not from phone calls. The one emergency Qwen missed was "I can't stay awake". It has its own rule now, but the score above is from before that.
 
 ## Known limits
 

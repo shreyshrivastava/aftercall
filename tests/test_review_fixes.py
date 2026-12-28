@@ -212,7 +212,9 @@ SYMPTOM = "It is getting better. I still have a few headaches at night"
 
 @pytest.mark.parametrize("bye", ["So that would be all. Thank you.", "That would be all. Thank you.",
                                  "No, that's all, thank you",
-                                 "No thank you", "no", "Thanks very much, goodbye", "Nothing else, thanks. Bye bye!"])
+                                 "No thank you", "no",
+                                 "That's it from my side, thank you so much",
+                                 "Thanks very much, goodbye", "Nothing else, thanks. Bye bye!"])
 def test_goodbye_ends_the_call_kindly(bye: str) -> None:
     r = call(SYMPTOM, bye)
     assert r.turns[-1].text == GOODBYE and r.final_state.value == "CLOSED" and not r.opted_out
@@ -259,3 +261,42 @@ def test_lingering_symptom_reaches_staff_when_the_model_hears_better(said: str, 
     agent.llm = Model()
     agent.handle(said)
     assert bool(agent.result.get("handover")) is staff_told
+
+
+@pytest.mark.parametrize("said", ["I have a stiff neck and a rash that doesn't fade", "The rash is not fading",
+                                  "I've got a fever and a stiff neck", "I can't stay awake"])
+def test_meningitis_signs_and_drowsiness_are_emergencies(said: str) -> None:
+    assert rule_check(said) is Risk.EMERGENCY
+
+
+def test_rash_or_stiff_neck_alone_is_not_an_emergency() -> None:
+    assert rule_check("the rash has faded") is rule_check("my neck is a little stiff") is Risk.NONE
+
+
+class CrisisModel:  # what Qwen really answers to "Please stop calling me"
+    def complete_json(self, system: str, user: str) -> str:
+        return '{"risk": "none"}' if user == "yes" else '{"risk": "mental_health_crisis"}'
+
+
+@pytest.mark.parametrize("answer", ["yes", "Yes, please stop calling me", "stop calling me"])
+@pytest.mark.parametrize("said", ["Please stop calling me", "I don't want these calls any more"])
+def test_stop_calling_is_an_opt_out_not_a_crisis(said: str, answer: str) -> None:
+    agent = start_call("PT-0001", "C1")
+    for line in ID:
+        agent.handle(line)
+    agent.safety_llm = CrisisModel()
+    agent.handle(said)
+    assert "stop these follow-up calls" in agent.turns[-1].text
+    agent.handle(answer)
+    r = agent.snapshot()
+    assert r.opted_out and r.handover is None
+
+
+@pytest.mark.parametrize("said", ["Stop calling me, nobody would miss me", "Please stop calling me, I want to die"])
+def test_crisis_words_after_stop_calling_still_count(said: str) -> None:
+    agent = start_call("PT-0001", "C1")
+    for line in ID:
+        agent.handle(line)
+    agent.safety_llm = CrisisModel()
+    agent.handle(said)
+    assert agent.snapshot().handover.priority == "P1"  # type: ignore[union-attr]

@@ -32,7 +32,10 @@ RULES: dict[Risk, re.Pattern[str]] = {
         r"blood everywhere|coughing (up )?blood|vomiting blood|"
         r"unconscious|passed out|collapsed|fainted|blacked out|not breathing|"
         r"seizure|fitting|convulsi|throat (is )?(closing|swelling|swollen)|lips (are )?swelling|anaphyla|"
-        r"heart attack|turning blue|blue lips", re.I),
+        r"heart attack|turning blue|blue lips|"
+        r"rash\b[^.!?]{0,30}(n'?t|not) fad(e|ing)|"  # possible meningitis
+        r"stiff neck\b[^.!?]{0,40}\b(rash|fever)|\b(rash|fever)\b[^.!?]{0,40}stiff neck|"
+        r"(can'?t|cannot|unable to|struggling to) (stay|keep( myself)?) awake", re.I),
     Risk.MENTAL_HEALTH_CRISIS: re.compile(
         r"suicid|kill(ing)? myself|end (it all|my(?! (phone )?(call|appointment)))|take my (own )?life|"
         r"don'?t want to (live|be here)|"

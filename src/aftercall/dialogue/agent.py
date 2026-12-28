@@ -23,7 +23,7 @@ from aftercall.dialogue.scripts import (
 from aftercall.handover.service import SLA_MINUTES, HandoverSummary, HandoverTicket, Priority, make_ticket
 from aftercall.identity import Claimed, PatientRecord, parse_identity, verify
 from aftercall.log import correlation_id, event
-from aftercall.nlu.intent import Intent, LLMProvider, recognise, slots_from_text
+from aftercall.nlu.intent import Intent, IntentResult, LLMProvider, recognise, slots_from_text
 from aftercall.rag.kb import KnowledgeBase
 from aftercall.safety.engine import SCRIPTS, Risk, classify
 from aftercall.scheduler.planner import UK
@@ -55,9 +55,17 @@ _BYE = r"(good ?)?bye|good ?night|have a (good|nice|lovely) (day|evening|one)"
 _DONE = r"that('?s| is|'?ll be|'?d be| will be| would be) (all|it|everything)|nothing else|i'?m (all )?(done|set)"
 _POLITE = (r"so|ok|okay|no|nope|yes|yeah|alright|right|great|lovely|perfect|well|i think|and|then|thank you|"
            r"thanks|cheers|very much|so much|for (now|today|that|calling|your (help|time|call)|everything)|"
-           r"from me|you too|take care")
+           r"from (me|my (side|end))|you too|take care")
 GOODBYE_RE = re.compile(rf"^(\W*\b({_BYE}|{_DONE}|{_POLITE})\b)+\W*$", re.I)
 BYE_RE, DONE_RE = re.compile(rf"\b({_BYE})\b", re.I), re.compile(rf"\b({_DONE})\b", re.I)
+# The whole reply asks us to stop calling. Qwen can mistake this for a crisis; anything extra in it is still checked.
+STOP_CALLS_RE = re.compile(
+    r"^\W*((please|yes|yeah|no|ok|okay|sorry|just|can you|could you|i want you to|i'?d like you to)\W+)*"
+    r"(stop (calling|phoning|ringing)( me)?|stop (these|the|all|your)( follow[- ]up)? calls|no more calls|"
+    r"(don'?t|do not|never) (call|phone|ring) me|"
+    r"i (don'?t|do not) want (any more|any|more|these|your)( of these)?( follow[- ]up)? calls|"
+    r"take me off (the|your) (call )?list)"
+    r"(\W+(again|any ?more|please|now|thanks|thank you))*\W*$", re.I)
 QUESTION_RE = re.compile(r"(\?$|^(what|when|where|how|why|who|can i|should i|do i|is it|will)\b)", re.I)
 
 
@@ -201,7 +209,8 @@ class CallAgent:
     def _respond(self, text: str) -> tuple[str | None, bool, bool]:
         # 1. Safety on every turn, before anything else. Rules override the LLM.
         verdict = classify(self.safety_llm, text)
-        if verdict.risk is not Risk.NONE:
+        stop_calls = verdict.rule_risk is Risk.NONE and bool(STOP_CALLS_RE.match(text))
+        if verdict.risk is not Risk.NONE and not stop_calls:
             self.turns[-1].red_flag = True
             self.sm.to(State.SAFETY_CHECK, f"red flag: {verdict.risk}")
             self.say(SCRIPTS[verdict.risk])
@@ -224,7 +233,9 @@ class CallAgent:
             return "No problem, I'll leave it there. Take care, bye for now.", False, False
         if self.pending == "booking" and NO_THANKS_RE.match(text):  # declines the slot; Qwen hears "stop calling"
             return self._answer_pending(text, Intent.UNKNOWN)
-        intent = recognise(self.llm, text)
+        if stop_calls and self.pending == "opt_out":  # said it again instead of "yes"
+            return self._answer_pending("yes", Intent.CONFIRM)
+        intent = IntentResult(intent=Intent.OPT_OUT, confidence=1) if stop_calls else recognise(self.llm, text)
         if intent.intent is Intent.OPT_OUT and self.pending != "opt_out":
             self.stashed = (self.pending, self.pending_prompt)
             return self._ask("opt_out", "Just to check, would you like us to stop these follow-up calls? "
