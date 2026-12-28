@@ -34,7 +34,8 @@ RULES: dict[Risk, re.Pattern[str]] = {
         r"seizure|fitting|convulsi|throat (is )?(closing|swelling|swollen)|lips (are )?swelling|anaphyla|"
         r"heart attack|turning blue|blue lips", re.I),
     Risk.MENTAL_HEALTH_CRISIS: re.compile(
-        r"suicid|kill(ing)? myself|end (my|it all|my life)|take my (own )?life|don'?t want to (live|be here)|"
+        r"suicid|kill(ing)? myself|end (it all|my(?! (phone )?(call|appointment)))|take my (own )?life|"
+        r"don'?t want to (live|be here)|"
         r"better off (dead|without me)|harm(ing)? myself|self[- ]harm|hurt(ing)? myself|overdose|"
         r"no reason to live|want to die|wish i was dead|not want to wake up|given up on (life|everything)", re.I),
     Risk.SAFEGUARDING: re.compile(
@@ -43,9 +44,10 @@ RULES: dict[Risk, re.Pattern[str]] = {
         r"won'?t let me (eat|leave|see)|taking my money", re.I),
     Risk.URGENT: re.compile(
         r"high (fever|temperature)|temperature of (3[89]|4\d)|fever|wound (is )?(red|hot|oozing|weeping|"
-        r"open|infected)|pus|getting (much )?worse|really bad pain|severe pain|agony|can'?t keep "
+        r"open|infected)|\bpus\b|getting (much )?worse|really bad pain|severe pain|agony|can'?t keep "
         r"(anything|any fluids|fluids|water|food) down|vomiting (all day|non[- ]?stop)|calf (is )?(swollen|painful)|"
-        r"yellow (skin|eyes)|(skin|eyes) (have|has|are|is) (gone |turned )?yellow|confused|very drowsy|"
+        r"yellow (skin|eyes)|(skin|eyes) (have|has|are|is) (gone |turned )?yellow|very drowsy|"
+        r"confused(?!\W+(sorry\W+)?what (do|did) you (mean|say))|"
         r"rash (that )?(is |that'?s )?(spreading|won'?t fade)", re.I),
 }
 

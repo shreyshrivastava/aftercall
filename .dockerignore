@@ -1,0 +1,10 @@
+# Never bake keys into an image: COPY . . takes everything not listed here.
+secrets.local
+.console-token
+.env
+.git
+.venv
+**/node_modules
+console/.next
+**/__pycache__
+**/.DS_Store

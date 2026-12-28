@@ -41,5 +41,5 @@ def test_servers_share_calls_and_claims(db_url: str, monkeypatch: pytest.MonkeyP
 
     restarted = TestClient(create_app())
     assert restarted.get("/console/handovers", headers=STAFF).json()[0]["claimed_by"]["staff_name"] == "Dr Lee"
-    actions = [x["action"] for x in restarted.get("/patients/PT-0004/export").json()["audit"]]
+    actions = [x["action"] for x in restarted.get("/patients/PT-0004/export", headers=STAFF).json()["audit"]]
     assert "handover_claimed" in actions

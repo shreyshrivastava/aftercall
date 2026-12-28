@@ -4,6 +4,9 @@ include secrets.local
 export
 endif
 
+# Staff token: random, made once, git-ignored. `make voice` and `make console` read the same file.
+TOKEN = CONSOLE_TOKEN=$$(test -s .console-token || (umask 077; openssl rand -hex 24 > .console-token); cat .console-token)
+
 export PYTHONPATH := src:.
 RUN := uv run --python 3.12
 
@@ -27,9 +30,9 @@ mock:
 	$(RUN) uvicorn mock_api.server:create_app --factory --port 8001
 check: lint typecheck coverage evals
 console-api:
-	CONSOLE_DEMO=1 CONSOLE_TOKEN=dev-only-token $(RUN) uvicorn aftercall.api.app:create_app --factory --port 8000
+	$(TOKEN) CONSOLE_DEMO=1 $(RUN) uvicorn aftercall.api.app:create_app --factory --port 8000
 console:
-	cd console && API_URL=http://localhost:8000 CONSOLE_TOKEN=dev-only-token npm run dev
+	$(TOKEN); export CONSOLE_TOKEN; cd console && API_URL=http://localhost:8000 npm run dev
 console-check:
 	cd console && npx next typegen && npx tsc --noEmit && npm run lint && npx playwright test
 
@@ -37,7 +40,7 @@ call:  ## make call TO=+44... (run `make voice` first; see docs/SETUP.md)
 	$(RUN) python -m aftercall.voice.twilio $(TO)
 
 voice:  ## call page http://localhost:8000/voice; run `make console` too and staff see each call live at :3000
-	VOICE_DEMO=1 CONSOLE_DEMO=1 CONSOLE_TOKEN=dev-only-token LLM_PROVIDER=open $(RUN) --group voice uvicorn aftercall.api.app:create_app --factory --port 8000
+	$(TOKEN) VOICE_DEMO=1 CONSOLE_DEMO=1 LLM_PROVIDER=open $(RUN) --group voice uvicorn aftercall.api.app:create_app --factory --port 8000
 
 db:  ## local Postgres in Docker; then: export DATABASE_URL=postgresql+psycopg://postgres:devpw@localhost:55432/postgres
 	docker start aftercall-pg 2>/dev/null || docker run -d --name aftercall-pg -e POSTGRES_PASSWORD=devpw \

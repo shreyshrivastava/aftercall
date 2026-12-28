@@ -3,6 +3,7 @@
 Run: make demo   (writes docs/demo-transcript.md)
 """
 
+import os
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -30,7 +31,8 @@ def show(title: str, r: CallResult) -> None:
         out.append(f"\nHandover: **{h.priority.value}** via {h.mode}, SLA due {h.due_by:%H:%M} UTC\n\n> {h.summary}")
 
 
-api = TestClient(create_app())
+os.environ["CONSOLE_TOKEN"] = "demo"
+api = TestClient(create_app(), headers={"Authorization": "Bearer demo"})
 emma = {"emma_call_id": "EMMA-42", "patient_ref": "PT-0001", "reason": "booking",
         "completed_at": "2026-12-06T10:00:00+00:00"}
 plan = api.post("/handoffs", json=emma, headers={"Idempotency-Key": "emma-42"}).json()

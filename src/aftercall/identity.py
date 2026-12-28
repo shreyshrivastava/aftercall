@@ -72,11 +72,18 @@ ORDINALS = {w: i for i, w in enumerate(
 ORDINALS |= {f"twenty {w}": 20 + i for w, i in list(ORDINALS.items())[:9]} | {"thirtieth": 30, "thirty first": 31}
 
 
+def _date(y: str, m: int, d: str) -> date | None:
+    try:
+        return date(int(y), m, int(d))
+    except ValueError:  # misheard: no 21st month, no 31 February. Treated as not given, so the caller is asked again
+        return None
+
+
 def parse_identity(text: str) -> Claimed:
     c = Claimed()
     # Speech-to-text writes "first of January", not "1st January".
     for word, n in sorted(ORDINALS.items(), key=lambda kv: -len(kv[0])):
-        text = re.sub(rf"\b{word}\b(?=\s+(?:of\s+)?[a-z]+\s+\d{{4}})", str(n), text, flags=re.I)
+        text = re.sub(rf"\b{word}\b(?=\s+(?:of\s+)?[a-z]+,?\s+\d{{4}})", str(n), text, flags=re.I)
     m = re.search(r"(?:name is\s+(?=\S)|(?:i'?m|this is|it'?s)\s+(?=\S+\s+\S))([A-Za-z'\-]+(?:\s+[A-Za-z'\-]+)*?)"
                   r"(?=[,.]|\s+(?:and|born|my|case|date)\b|$)", text, re.I)
     # A spoken answer often starts with the name alone: "Testy McTestface, born ..."
@@ -85,12 +92,12 @@ def parse_identity(text: str) -> Claimed:
     if m:
         c.full_name = m.group(1)
     if m := re.search(r"(\d{4})-(\d{2})-(\d{2})", text):
-        c.dob = date(int(m[1]), int(m[2]), int(m[3]))
-    elif m := re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)\s+(\d{4})", text, re.I):
+        c.dob = _date(m[1], int(m[2]), m[3])
+    elif m := re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+),?\s+(\d{4})", text, re.I):
         if m[2].lower() in MONTHS:
-            c.dob = date(int(m[3]), MONTHS[m[2].lower()], int(m[1]))
+            c.dob = _date(m[3], MONTHS[m[2].lower()], m[1])
     elif m := re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", text):
-        c.dob = date(int(m[3]), int(m[2]), int(m[1]))
+        c.dob = _date(m[3], int(m[2]), m[1])
     if m := re.search(r"\bcase\s*(?:number|no\.?|reference)?\s*(?:is\s*)?(\d{1,8})\b", text, re.I):
         c.case_number = m.group(1)
     if m := re.search(r"\b(\d{3}\s?\d{3}\s?\d{4})\b", text):

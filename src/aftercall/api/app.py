@@ -4,10 +4,10 @@ import os
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from aftercall.api.console import console_router
+from aftercall.api.console import console_router, require_staff
 from aftercall.dialogue.agent import CallResult
 from aftercall.log import event
 from aftercall.scheduler.planner import Job, PlanConfig, Scheduler
@@ -38,6 +38,7 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
     idem: dict[str, Any] = {}
     plans: dict[str, PlanConfig] = {}
     store = Store()
+    staff = [Depends(require_staff)]  # patient data: same token as the console, closed when unset
 
     def keyed(key: str | None, fn: Any) -> Any:
         if not key:
@@ -46,7 +47,7 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
             idem[key] = fn()
         return idem[key]
 
-    @app.post("/handoffs", status_code=202)
+    @app.post("/handoffs", status_code=202, dependencies=staff)
     def handoff(body: HandoffIn, idempotency_key: str | None = Header(None)) -> dict[str, Any]:
         if body.patient_ref not in PATIENTS:
             raise HTTPException(404, "unknown patient_ref")
@@ -60,15 +61,15 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
             return {"plan_id": plan_id, "jobs": [j.model_dump(mode="json") for j in jobs]}
         return keyed(idempotency_key, create)  # type: ignore[no-any-return]
 
-    app.post("/followup-plans", status_code=202)(handoff)  # same contract; direct plan creation by staff
+    app.post("/followup-plans", status_code=202, dependencies=staff)(handoff)  # staff can too
 
-    @app.get("/patients/{patient_ref}/followups")
+    @app.get("/patients/{patient_ref}/followups", dependencies=staff)
     def followups(patient_ref: str) -> dict[str, Any]:
         store.audit("read_followups", patient_ref)
         jobs = [j.model_dump(mode="json") for j in sched.jobs.values() if j.patient_ref == patient_ref]
         return {"patient_ref": patient_ref, "opted_out": patient_ref in sched.opted_out, "jobs": jobs}
 
-    @app.post("/calls/{call_id}/outcome")
+    @app.post("/calls/{call_id}/outcome", dependencies=staff)
     def outcome(call_id: str, body: OutcomeIn, idempotency_key: str | None = Header(None)) -> dict[str, Any]:
         def create() -> dict[str, Any]:
             job: Job | None = sched.jobs.get(body.job_id)
@@ -78,20 +79,20 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
             return {"call_id": call_id, "retry": retry.model_dump(mode="json") if retry else None}
         return keyed(idempotency_key, create)  # type: ignore[no-any-return]
 
-    @app.post("/patients/{patient_ref}/opt-out")
+    @app.post("/patients/{patient_ref}/opt-out", dependencies=staff)
     def opt_out(patient_ref: str) -> dict[str, Any]:
         removed = sched.opt_out(patient_ref)
         store.audit("opt_out", patient_ref)
         return {"patient_ref": patient_ref, "cancelled_jobs": removed}
 
-    @app.get("/patients/{patient_ref}/export")
+    @app.get("/patients/{patient_ref}/export", dependencies=staff)
     def export(patient_ref: str) -> dict[str, Any]:
-        """Subject access request path (UK GDPR Art. 15). Staff-only behind RBAC in production."""
+        """Subject access request path (UK GDPR Art. 15). Per-user RBAC still to do."""
         store.audit("sar_export", patient_ref)
         return {"patient_ref": patient_ref, "followups": followups(patient_ref),
                 "audit": store.audit_for(patient_ref)}
 
-    @app.delete("/patients/{patient_ref}/followups")
+    @app.delete("/patients/{patient_ref}/followups", dependencies=staff)
     def erase(patient_ref: str) -> dict[str, Any]:
         """Erasure/objection path: stops processing. Clinical record retention still applies (REVIEW_NEEDED)."""
         return opt_out(patient_ref)
@@ -101,8 +102,11 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
         calls = demo_calls(datetime.now(UTC))
     for ref, c in calls or []:  # save_call upserts, so restarting with a shared database adds no duplicates
         store.save_call(ref, c)
-    app.include_router(twilio_router(store))
-    app.include_router(web_voice_router(store))
+    for ref, c in store.calls():  # opt-outs from earlier runs still count
+        if c.opted_out:
+            sched.opt_out(ref)
+    app.include_router(twilio_router(store, sched.opt_out))
+    app.include_router(web_voice_router(store, sched.opt_out))
     app.include_router(console_router(store))
     app.state.store = store
     return app

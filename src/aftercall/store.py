@@ -9,7 +9,20 @@ import os
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text, create_engine, insert, select, update
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    delete,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import StaticPool
 
@@ -48,6 +61,11 @@ class Store:
     def save_call(self, patient_ref: str, result: CallResult) -> None:
         row = {"patient_ref": patient_ref, "result": result.model_dump_json(), "updated_at": datetime.now(UTC)}
         with self.engine.begin() as db:
+            old = db.execute(select(calls_t.c.result).where(calls_t.c.call_id == result.call_id)).scalar()
+            before = CallResult.model_validate_json(old).handover if old else None
+            if before and result.handover and result.handover.priority < before.priority:  # "P1" < "P3"
+                # Got more urgent after someone claimed it: back in the queue, so a new emergency is never hidden.
+                db.execute(delete(claims_t).where(claims_t.c.call_id == result.call_id))
             if not db.execute(update(calls_t).where(calls_t.c.call_id == result.call_id).values(**row)).rowcount:
                 db.execute(insert(calls_t).values(call_id=result.call_id, **row))
 

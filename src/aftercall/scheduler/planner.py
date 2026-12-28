@@ -80,6 +80,8 @@ class Scheduler:
         return True
 
     def create_plan(self, plan_id: str, patient_ref: str, anchor: datetime, cfg: PlanConfig) -> list[Job]:
+        if patient_ref in self.opted_out:
+            return []
         jobs = [Job(job_id=job_id(plan_id, d, 1), plan_id=plan_id, patient_ref=patient_ref, day_offset=d,
                     attempt=1, due_at=next_allowed(anchor + timedelta(days=d), cfg)) for d in cfg.day_offsets]
         return [j for j in jobs if self.enqueue(j)]

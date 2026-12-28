@@ -41,6 +41,13 @@ REPEAT_RE = re.compile(r"\b(say that again|repeat( that)?|pardon|sorry\?|didn'?t
 # independent testing (arXiv 2611.19118), so backchannels and anything unclear trigger a re-ask.
 YES_RE = re.compile(r"^\s*(yes|yeah|yep|yup|that'?s (right|correct)|correct|go ahead|please do)\b", re.I)
 NO_RE = re.compile(r"^\s*(no|nope|not really|that'?s (wrong|not right)|incorrect|don'?t)\b", re.I)
+# The whole reply turns the appointment down ("I don't want an appointment", "just leave it").
+DECLINE_RE = re.compile(
+    r"^\W*((no|actually|ok(ay)?|please|just|i|thanks|thank you)\W+)*"
+    r"(don'?t (want|need) (one|((an?|the|any|another) )?(appointment|booking|slot)s?)|leave it|never ?mind|forget it|"
+    r"not (right )?now|none( of (them|those))?)"
+    r"(\W+(for now|thanks|thank you|please|any ?more|then|at the moment|right now))*\W*$", re.I)
+NO_THANKS_RE = re.compile(r"^\W*(no|nope)(\W+(thanks|thank you))?\W*$", re.I)
 QUESTION_RE = re.compile(r"(\?$|^(what|when|where|how|why|who|can i|should i|do i|is it|will)\b)", re.I)
 
 
@@ -52,6 +59,7 @@ class AgentTurn(BaseModel):
     verified: bool = False
     latency_ms: float | None = None
     interrupted: bool = False
+    red_flag: bool = False  # the words that raised a safety alert, whether a rule or the model caught it
 
 
 class CallResult(BaseModel):
@@ -148,11 +156,15 @@ class CallAgent:
                 if self.sm.state is State.CLOSED:
                     break
                 self.handle(line, (barge_in or {}).get(i))
-            if self.pending == "opt_out" and self.sm.state is not State.CLOSED:
-                self._opt_out()
-            if State.CLOSED in ALLOWED[self.sm.state] and not self.sm.red_flag_open:  # caller hung up
-                self.sm.to(State.CLOSED, "caller ended call")
+            self.hang_up()
         return self.snapshot(outcome)
+
+    def hang_up(self) -> None:
+        """The caller is gone. An opt-out they had asked for but not confirmed is honoured."""
+        if self.pending == "opt_out" and self.sm.state is not State.CLOSED:
+            self._opt_out()
+        if State.CLOSED in ALLOWED[self.sm.state] and not self.sm.red_flag_open:
+            self.sm.to(State.CLOSED, "caller ended call")
 
     def snapshot(self, outcome: CallOutcome = CallOutcome.ANSWERED) -> CallResult:
         """The call so far; for a live call, what staff see while it is still going."""
@@ -180,6 +192,7 @@ class CallAgent:
         # 1. Safety on every turn, before anything else. Rules override the LLM.
         verdict = classify(self.safety_llm, text)
         if verdict.risk is not Risk.NONE:
+            self.turns[-1].red_flag = True
             self.sm.to(State.SAFETY_CHECK, f"red flag: {verdict.risk}")
             self.say(SCRIPTS[verdict.risk])
             self._handover(f"red flag ({verdict.risk.value})", verdict.risk, [f"read {verdict.risk.value} script"])
@@ -190,6 +203,13 @@ class CallAgent:
         st = self.sm.state
         if st is State.IDENTITY_VERIFICATION and not self.pending and parse_identity(text) != Claimed():
             return self._identity(text), False, False  # identity details: no intent model, which misreads them
+        if st is State.SCHEDULING and self.pending in (None, "booking") and (
+                DECLINE_RE.match(text) or not self.pending and NO_THANKS_RE.match(text)):
+            self.pending = None
+            self.sm.to(State.CLOSED, "no appointment wanted")
+            return "No problem, I'll leave it there. Take care, bye for now.", False, False
+        if self.pending == "booking" and NO_THANKS_RE.match(text):  # declines the slot; Qwen hears "stop calling"
+            return self._answer_pending(text, Intent.UNKNOWN)
         intent = recognise(self.llm, text)
         if intent.intent is Intent.OPT_OUT and self.pending != "opt_out":
             self.stashed = (self.pending, self.pending_prompt)
@@ -200,19 +220,21 @@ class CallAgent:
             self._handover("caller requested a human", Risk.NONE, ["warm transfer requested"])
             return None, False, True
         if self.pending:
-            return self._answer_pending(text)
+            return self._answer_pending(text, intent.intent)
         if st is State.IDENTITY_VERIFICATION:
             return self._identity(text), False, False
         if QUESTION_RE.search(text.strip()) and intent.intent not in (Intent.RESCHEDULE, Intent.CANCEL):
             ans = self.kb.answer(text)
-            self.result["rag_answers"].append({"q": text, "source_id": ans.source_id, "clinical": ans.clinical})
+            said = ans.text.replace("Would you like that?", "I've asked them to call you.") if ans.refused else ans.text
+            self.result["rag_answers"].append({"question": text, "answer": said, "source_id": ans.source_id,
+                                               "clinical": ans.clinical})
             if ans.refused:
                 self._callback("unanswered question", "P3")
-                return (ans.text.replace("Would you like that?", "I've asked them to call you."), False, True)
-            return ans.text, True, True
+            return said, not ans.refused, True
+        if st is State.SCHEDULING and intent.intent is Intent.SYMPTOM_REPORT:
+            return f"{self._symptom()} Which day would suit you for the appointment?", True, True
         if st is State.SCHEDULING and intent.intent is not Intent.CANCEL:  # caller is naming a day or time
-            sl = slots_from_text(text)
-            return self._schedule(intent.intent, sl.day, sl.part_of_day), True, True
+            return self._schedule(text), True, True
         if intent.intent is Intent.UNKNOWN:
             self.low_conf += 1
             if self.low_conf >= 2:
@@ -223,16 +245,18 @@ class CallAgent:
         if intent.intent is Intent.CANCEL:
             return self._cancel(), True, True
         if intent.intent is Intent.RESCHEDULE or st is State.SCHEDULING:
-            return self._schedule(intent.intent, intent.slots.day, intent.slots.part_of_day), True, True
+            return self._schedule(text), True, True
         if intent.intent is Intent.SYMPTOM_REPORT:
-            # Non-red-flag symptom: no advice; logged for clinician review.
-            self._callback("non-urgent symptom reported", "P3")
-            return ("Thanks for letting me know. I can't give medical advice myself, but I've asked the clinical team "
-                    "to review this and call you back. If it gets worse, call NHS 111, or 999 in an emergency. "
-                    "Is there anything else, such as your appointment time?"), True, True
+            return f"{self._symptom()} Is there anything else, such as your appointment time?", True, True
         # CONFIRM in CHECK_IN: patient is fine.
         self.sm.to(State.CLOSED, "check-in complete")
         return "That's really good to hear. Thanks for your time, and take care. Bye for now.", False, True
+
+    def _symptom(self) -> str:
+        """Non-red-flag symptom: no advice; logged for clinician review."""
+        self._callback("non-urgent symptom reported", "P3")
+        return ("Thanks for letting me know. I can't give medical advice myself, but I've asked the clinical team "
+                "to review this and call you back. If it gets worse, call NHS 111, or 999 in an emergency.")
 
     def _identity(self, text: str) -> str:
         got = parse_identity(text)
@@ -271,8 +295,10 @@ class CallAgent:
         self.pending, self.pending_prompt, self.pending_tries = kind, prompt, 0
         return prompt
 
-    def _answer_pending(self, text: str) -> tuple[str | None, bool, bool]:
+    def _answer_pending(self, text: str, intent: Intent) -> tuple[str | None, bool, bool]:
         yes = True if YES_RE.match(text) else False if NO_RE.match(text) else None
+        if yes is None and self.pending == "booking" and intent is Intent.SYMPTOM_REPORT:
+            return f"{self._symptom()} {self.pending_prompt}", True, True
         if yes is None:
             self.pending_tries += 1
             if self.pending_tries < 2:
@@ -291,7 +317,7 @@ class CallAgent:
         if kind == "booking":
             other = slots_from_text(text)
             if not yes and (other.day or other.part_of_day):  # "No, can you do Thursday?"
-                return self._schedule(Intent.RESCHEDULE, other.day, other.part_of_day), True, True
+                return self._schedule(text), True, True
             return self._on_booking(yes), True, True
         if yes:  # opt_out
             self._opt_out()
@@ -353,7 +379,9 @@ class CallAgent:
         except ToolError:
             event("callback_api_failed", call_id=self.call_id)
 
-    def _schedule(self, intent: Intent, day: str | None, part: str | None = None) -> str:
+    def _schedule(self, text: str) -> str:
+        want = slots_from_text(text)
+        day, part = want.day, want.part_of_day
         if self.sm.state is not State.SCHEDULING:
             self.sm.to(State.SCHEDULING, "reschedule requested")
         try:
@@ -369,15 +397,25 @@ class CallAgent:
             return ("I haven't got any slots to offer just now. Someone from the team will call you to arrange one. "
                     "Bye for now.")
         def fits(s: Slot) -> bool:
-            t = datetime.fromisoformat(s.start).astimezone(UK)
-            return (not day or t.strftime("%A").lower() == day.lower()) and (
-                not part or (part.lower() == "morning") == (t.hour < 12))
+            t, today = datetime.fromisoformat(s.start).astimezone(UK), self.now.astimezone(UK).date()
+            if day == "tomorrow":
+                day_ok = t.date() == today + timedelta(days=1)
+            elif day == "next week":
+                day_ok = t.isocalendar()[:2] == (today + timedelta(days=7)).isocalendar()[:2]
+            else:
+                day_ok = not day or t.strftime("%A").lower() == day
+            return day_ok and (not part or part == ("morning" if t.hour < 12 else "afternoon" if t.hour < 17
+                                                    else "evening"))
 
-        slot = next((s for s in slots if fits(s)), slots[0])
+        found = next((s for s in slots if fits(s)), None)
+        slot = found or slots[0]
         self.offered_slot = slot.slot_id
         when = datetime.fromisoformat(slot.start).astimezone(UK).strftime("%A %-d %B at %-I:%M %p").replace(":00", "")
         self.offered_when = when.replace("AM", "am").replace("PM", "pm")
-        return self._ask("booking", f"The earliest I can do is {self.offered_when}. "
+        asked = " ".join(w for w in (day and (day if day in ("tomorrow", "next week") else f"on {day.title()}"),
+                                     part and f"in the {part}") if w)
+        sorry = "" if found else f"Sorry, I haven't got anything {asked}. "  # never swap the day silently
+        return self._ask("booking", f"{sorry}The earliest I can do is {self.offered_when}. "
                                     "Shall I book that for you? Please say yes or no.")
 
     def _cancel(self) -> str:

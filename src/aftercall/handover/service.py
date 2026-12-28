@@ -45,6 +45,7 @@ class HandoverSummary(BaseModel):
 class HandoverTicket(BaseModel):
     summary: str
     priority: Priority
+    risk: Risk = Risk.NONE
     created_at: datetime
     due_by: datetime
     mode: str  # warm_transfer | callback_ticket
@@ -55,6 +56,6 @@ class HandoverTicket(BaseModel):
 
 def make_ticket(summary: HandoverSummary, now: datetime) -> HandoverTicket:
     pri = RISK_PRIORITY[summary.risk]
-    return HandoverTicket(summary=summary.render(), priority=pri, created_at=now,
+    return HandoverTicket(summary=summary.render(), priority=pri, risk=summary.risk, created_at=now,
                           due_by=now + timedelta(minutes=SLA_MINUTES[pri]),
                           mode="warm_transfer" if pri is Priority.P1 else "callback_ticket")

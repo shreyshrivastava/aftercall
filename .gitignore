@@ -7,3 +7,5 @@ __pycache__/
 .env
 console/test-results/
 secrets.local
+.console-token
+.DS_Store

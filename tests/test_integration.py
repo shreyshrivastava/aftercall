@@ -151,8 +151,9 @@ def test_handover_summary_capped_and_sla() -> None:
 
 
 # public API ----------------------------------------------------------------------------------------
-def test_handoff_idempotent_then_outcome_retry_and_opt_out() -> None:
-    c = TestClient(create_api())
+def test_handoff_idempotent_then_outcome_retry_and_opt_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CONSOLE_TOKEN", "t")
+    c = TestClient(create_api(), headers={"Authorization": "Bearer t"})
     body = {"emma_call_id": "E1", "patient_ref": "PT-0001", "reason": "booking",
             "completed_at": "2026-12-07T10:00:00+00:00"}
     r1 = c.post("/handoffs", json=body, headers={"Idempotency-Key": "k1"}).json()

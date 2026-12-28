@@ -12,7 +12,6 @@ from pydantic import BaseModel, Field
 from aftercall.dialogue.agent import CallResult
 from aftercall.handover.service import Priority
 from aftercall.log import event
-from aftercall.safety.engine import Risk, rule_check
 from aftercall.store import AlreadyClaimed, Store
 from aftercall.synthetic import PATIENTS
 from aftercall.voice.pipeline import CallOutcome
@@ -51,10 +50,9 @@ def console_router(store: Store) -> APIRouter:
 
     def ticket(ref: str, c: CallResult, claims: dict[str, dict[str, Any]]) -> dict[str, Any]:
         assert c.handover
-        risk = max((rule_check(t.text) for t in c.turns if t.speaker == "caller"),
-                   key=list(Risk).index, default=Risk.NONE)
-        return {"call_id": c.call_id, **_patient(ref), "priority": c.handover.priority.value, "risk": risk.value,
-                "mode": c.handover.mode, "summary": c.handover.summary, "created_at": c.handover.created_at,
+        return {"call_id": c.call_id, **_patient(ref), "priority": c.handover.priority.value,
+                "risk": c.handover.risk.value, "mode": c.handover.mode, "summary": c.handover.summary,
+                "created_at": c.handover.created_at,
                 "due_by": c.handover.due_by, "claimed_by": claims.get(c.call_id)}
 
     @r.get("/overview")
@@ -102,7 +100,7 @@ def console_router(store: Store) -> APIRouter:
         ref, c = found
         store.audit("read_transcript", ref, call_id=call_id)
         turns = [{"speaker": t.speaker, "text": t.text, "state": t.state.value, "interrupted": t.interrupted,
-                  "red_flag": t.speaker == "caller" and rule_check(t.text) is not Risk.NONE} for t in c.turns]
+                  "red_flag": t.red_flag} for t in c.turns]
         return {**summary(ref, c), "turns": turns, "ticket": ticket(ref, c, store.claims()) if c.handover else None,
                 "booking": c.booking, "rag_answers": c.rag_answers}
 
