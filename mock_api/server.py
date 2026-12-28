@@ -100,16 +100,6 @@ def create_app(faults: Faults | None = None, n_slots: int = 20, start: datetime 
             return appt
         return idempotent(idempotency_key, "booking", create)  # type: ignore[no-any-return]
 
-    @app.post("/Appointment/{appt_id}/$cancel")
-    def cancel(appt_id: str, idempotency_key: str | None = Header(None)) -> dict[str, str]:
-        def create() -> dict[str, str]:
-            appt = state["bookings"].get(appt_id)
-            if appt is None:
-                raise HTTPException(404, "unknown appointment")
-            appt["status"] = "cancelled"
-            return dict(appt)
-        return idempotent(idempotency_key, "cancel", create)  # type: ignore[no-any-return]
-
     @app.post("/CallbackRequest", status_code=201)
     def callback(body: CallbackIn, idempotency_key: str | None = Header(None)) -> dict[str, str]:
         def create() -> dict[str, str]:

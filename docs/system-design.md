@@ -301,7 +301,6 @@ paths:
   /Patient/{ref}: {get: {}}
   /Slot: {get: {}}
   /Appointment: {post: {parameters: [{$ref: '#/components/parameters/IdempotencyKey'}], responses: {'201': {}, '409': {description: slot taken}}}}
-  /Appointment/{id}/$cancel: {post: {parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]}}
   /CallbackRequest: {post: {parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]}}
   /EscalationTicket: {post: {parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]}}
 webhooks:
@@ -373,7 +372,7 @@ CREATE TABLE audit_events (        -- append-only (no UPDATE/DELETE grant); 8y
 CREATE INDEX ON audit_events (patient_ref, at);
 ```
 
-Retention runs as a nightly job using `retention.purge` **[built, placeholder periods]**. Audio is kept for 30 days and telemetry for 90 days.
+Retention runs as a nightly job **[not built]**. Audio is kept for 30 days and telemetry for 90 days.
 
 ## 7. Failure handling and recovery
 

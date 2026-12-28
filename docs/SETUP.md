@@ -8,8 +8,8 @@ Keys go in a file called `secrets.local` in the project folder, one `KEY=value` 
 Twilio handles the phone line, speech-to-text and text-to-speech; AfterCall answers each turn via webhook.
 
 1. Create a Twilio account and buy a UK number (trial accounts can only call your verified number).
-2. Start `ngrok http 8000` and copy the https URL.
-3. Put `TWILIO_ACCOUNT_SID` (starts with AC), `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (your Twilio number) and `PUBLIC_URL` (the ngrok URL) in `secrets.local`.
+2. Give the server on port 8000 a public https address, so Twilio can reach it.
+3. Put `TWILIO_ACCOUNT_SID` (starts with AC), `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (your Twilio number) and `PUBLIC_URL` (that https address) in `secrets.local`.
 4. Run `make voice`, then `make call TO=+447...` (your own phone) in a second terminal. Answer as made-up patient PT-0004.
 
 A request needs a valid Twilio signature, or the secret key in the webhook address plus the matching account ID.
@@ -41,19 +41,3 @@ voice otherwise (or if Azure fails on a line).
 Only AfterCall's own sentences go to Azure; the caller's audio stays on this Mac with Whisper. The server only
 voices lines AfterCall actually said in that call, so the endpoint can't be used to synthesise arbitrary text.
 Phone calls through Twilio still use Twilio's own voice.
-
-## Streaming phone calls with barge-in (Pipecat + Twilio Media Streams)
-
-> **Not working on real calls yet.** On a trial account Twilio never opened the audio stream. Use `make voice` for calls.
-
-`make realtime` answers Twilio calls with a continuous two-way audio stream instead of one webhook per turn:
-
-- **Barge-in:** Silero voice detection keeps listening while AfterCall talks; if the caller speaks for ~0.3 s,
-  AfterCall stops mid-sentence and the cut-off turn is marked `interrupted` in the transcript.
-- **Turn end:** a 0.6 s pause ends the caller's turn (tune `stop_secs` in `voice/realtime.py`).
-- **Speech-to-text:** Azure, UK English, in UK South when `AZURE_SPEECH_KEY` is set; otherwise Whisper on this Mac.
-- **Voice:** Azure Neural (`AZURE_SPEECH_VOICE`, default Sonia). Required for streaming calls.
-- **Same brain:** the CallAgent, safety rules, state machine, store and staff console are unchanged.
-
-Setup: the Twilio and Azure steps above, then `make realtime` instead of `make voice`.
-The stream URL is only handed out by the signed `/twilio/answer` webhook, with a one-time token.

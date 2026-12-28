@@ -133,65 +133,6 @@
     }
    }
   },
-  "/Appointment/{appt_id}/$cancel": {
-   "post": {
-    "summary": "Cancel",
-    "operationId": "cancel_Appointment__appt_id___cancel_post",
-    "parameters": [
-     {
-      "name": "appt_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Appt Id"
-      }
-     },
-     {
-      "name": "idempotency-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Idempotency-Key"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": {
-          "type": "string"
-         },
-         "title": "Response Cancel Appointment  Appt Id   Cancel Post"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/CallbackRequest": {
    "post": {
     "summary": "Callback",

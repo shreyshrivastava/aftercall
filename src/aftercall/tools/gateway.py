@@ -22,12 +22,10 @@ class Slot(BaseModel):
 
 
 class ClinicalTools(Protocol):
-    """What the dialogue needs from the practice's systems. Implemented by ToolGateway (mock EHR)
-    and Im1Adapter (GP Connect/IM1 shapes, ADR-007)."""
+    """What the dialogue needs from the practice's systems. Implemented by ToolGateway (mock EHR)."""
 
     def free_slots(self) -> list[Slot]: ...
     def book(self, patient_ref: str, slot_id: str, action_id: str) -> dict[str, str]: ...
-    def cancel(self, appointment_id: str, action_id: str) -> dict[str, str]: ...
     def request_callback(self, patient_ref: str, reason_code: str, priority: str,
                          action_id: str) -> dict[str, str]: ...
     def escalate(self, patient_ref: str, priority: str, summary: str, sla_minutes: int,
@@ -76,10 +74,6 @@ class ToolGateway:
     def book(self, patient_ref: str, slot_id: str, action_id: str) -> dict[str, str]:
         body = {"patient_ref": patient_ref, "slot_id": slot_id}
         return self._request("POST", "/Appointment", json=body, key=self.key("book", action_id))  # type: ignore[no-any-return]
-
-    def cancel(self, appointment_id: str, action_id: str) -> dict[str, str]:
-        return self._request("POST", f"/Appointment/{appointment_id}/$cancel",  # type: ignore[no-any-return]
-                             key=self.key("cancel", action_id))
 
     def request_callback(self, patient_ref: str, reason_code: str, priority: str, action_id: str) -> dict[str, str]:
         body = {"patient_ref": patient_ref, "reason_code": reason_code, "priority": priority}

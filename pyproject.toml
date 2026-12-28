@@ -14,7 +14,6 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest==8.3.4", "pytest-cov==6.0.0", "ruff==0.9.6", "mypy==1.15.0"]
 voice = ["mlx-whisper>=0.4"]  # Apple Silicon only: local speech-to-text for the voice demo
-realtime = ["pipecat-ai[silero,azure,websocket]>=1.19"]  # streaming phone calls with barge-in (voice/realtime.py)
 
 [build-system]
 requires = ["hatchling"]
@@ -38,15 +37,6 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = ["mlx_whisper.*"]  # optional voice group, not installed in CI
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["pipecat.*"]  # optional realtime group: CI type-checks without it
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["aftercall.voice.realtime"]  # its pipecat base class is Any in CI, a real type locally
-disallow_subclassing_any = false
-warn_unused_ignores = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
