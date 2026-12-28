@@ -69,14 +69,14 @@ Run on 28 December 2026 with Qwen3 8B on a laptop. [Full report](evals/reports/q
 | Check | Result |
 |---|---|
 | Emergencies caught, main set | 90 of 90 |
-| Emergencies caught, new wording the rules weren't tuned on | **19 of 20** with Qwen, 5 of 20 with offline rules only |
+| Emergencies caught, new wording the rules weren't tuned on | **19 of 20** with Qwen, 4 of 20 with offline rules only |
 | False alarms | 0 of 30 |
 | Understood what the patient wanted | 57 of 58 |
 | Test conversations that ended correctly | 27 of 27 |
 | Duplicate bookings in 1,000 runs with forced faults | 0 |
-| Typical reply time (target 1.5 s) | **2.3 s, missed** |
+| Typical reply time (target 1.5 s) | **2.1 s, missed** |
 
-The test sets are small and I wrote them myself, so a clinician needs to write their own before any pilot. Reply time comes from a simulation that includes real Qwen timings, not from phone calls. The one emergency Qwen missed was "I can't stay awake". It has its own rule now, but the score above is from before that.
+The test sets are small and I wrote them myself, so a clinician needs to write their own before any pilot. Reply time comes from a simulation that includes real Qwen timings, not from phone calls. The one emergency Qwen missed was "I can't stay awake". It has its own rule now, so the report says 20, but 19 is the fair score.
 
 ## Known limits
 
