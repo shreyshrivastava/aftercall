@@ -43,3 +43,20 @@ def test_servers_share_calls_and_claims(db_url: str, monkeypatch: pytest.MonkeyP
     assert restarted.get("/console/handovers", headers=STAFF).json()[0]["claimed_by"]["staff_name"] == "Dr Lee"
     actions = [x["action"] for x in restarted.get("/patients/PT-0004/export", headers=STAFF).json()["audit"]]
     assert "handover_claimed" in actions
+
+
+def test_in_memory_store_is_safe_with_calls_and_console_at_once() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from aftercall.harness import Env
+    from aftercall.store import Store
+    store = Store("sqlite://")
+    result = Env().agent(offline=True).run(["My name is Testy McTestface, born 1st January 1970", "yes"])
+
+    def busy(n: int) -> int:  # what a live call and an open staff console do at the same moment
+        store.save_call("PT-0001", result.model_copy(update={"call_id": f"C{n}"}))
+        store.audit("read_transcript", "PT-0001")
+        return len(store.calls())
+    with ThreadPoolExecutor(8) as pool:
+        assert min(pool.map(busy, range(200))) >= 1
+    assert len(store.calls()) == 200 and len(store.audit_for("PT-0001")) == 200

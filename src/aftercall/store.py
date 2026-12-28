@@ -24,7 +24,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import QueuePool
 
 from aftercall.dialogue.agent import CallResult
 
@@ -54,8 +54,9 @@ class Store:
     def __init__(self, url: str | None = None) -> None:
         url = url or os.environ.get("DATABASE_URL") or "sqlite://"
         memory = url in ("sqlite://", "sqlite:///:memory:")
-        self.engine = create_engine(url, poolclass=StaticPool if memory else None,
-                                    connect_args={"check_same_thread": False} if memory else {})
+        # In memory there is only one connection, so requests take turns with it; sharing it between threads fails.
+        self.engine = create_engine(url, poolclass=QueuePool, pool_size=1, max_overflow=0,
+                                    connect_args={"check_same_thread": False}) if memory else create_engine(url)
         meta.create_all(self.engine)  # shortcut: create_all, no migrations; add Alembic before the schema changes
 
     def save_call(self, patient_ref: str, result: CallResult) -> None:
