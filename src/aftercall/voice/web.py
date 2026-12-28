@@ -6,7 +6,10 @@ Local demo only: enabled with VOICE_DEMO=1."""
 import os
 import tempfile
 import uuid
+from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
+from threading import Lock
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
@@ -45,9 +48,10 @@ class TurnIn(BaseModel):
     text: str = Field(max_length=500)
 
 
-def web_voice_router(store: Store) -> APIRouter:
+def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRouter:
     router = APIRouter(prefix="/voice")
     calls: dict[str, CallAgent] = {}  # shortcut: in-memory demo sessions, never used for real patients
+    locks: defaultdict[str, Lock] = defaultdict(Lock)  # one thing at a time per call, so a hang-up waits its turn
     spoken: dict[str, set[str]] = {}  # lines each call may have voiced: the speech endpoint is no open TTS proxy
 
     def enabled() -> None:
@@ -55,7 +59,7 @@ def web_voice_router(store: Store) -> APIRouter:
             raise HTTPException(404)
 
     def reply(agent: CallAgent, start: int) -> dict[str, object]:
-        record(store, agent)
+        record(store, agent, opt_out)
         ended = agent.sm.state is State.CLOSED
         if ended:
             calls.pop(agent.call_id, None)
@@ -84,9 +88,20 @@ def web_voice_router(store: Store) -> APIRouter:
             raise HTTPException(404, "call ended")
         correlation_id.set(call_id)
         start = len(agent.turns)
-        if body.text.strip():
-            agent.handle(body.text.strip())
+        with locks[call_id]:
+            if body.text.strip():
+                agent.handle(body.text.strip())
         return reply(agent, start)
+
+    @router.post("/{call_id}/hangup", status_code=204)
+    def hangup(call_id: str) -> None:
+        enabled()
+        spoken.pop(call_id, None)
+        if agent := calls.pop(call_id, None):
+            correlation_id.set(call_id)
+            with locks[call_id]:  # let AfterCall finish with the caller's last words first: they may be an emergency
+                agent.hang_up()
+            record(store, agent, opt_out)
 
     @router.post("/{call_id}/audio")
     async def audio(call_id: str, request: Request) -> dict[str, object]:
@@ -97,11 +112,16 @@ def web_voice_router(store: Store) -> APIRouter:
         body = await request.body()
         if not 0 < len(body) <= 5_000_000:
             raise HTTPException(413, "audio missing or too long")
-        heard = await run_in_threadpool(transcribe, body, hint_for(agent))
         correlation_id.set(call_id)
         start = len(agent.turns)
-        if heard:
-            await run_in_threadpool(agent.handle, heard)  # the model call blocks
+
+        def hear() -> str:
+            with locks[call_id]:
+                heard = transcribe(body, hint_for(agent))
+                if heard:
+                    agent.handle(heard)
+                return heard
+        heard = await run_in_threadpool(hear)  # speech-to-text and the model both block
         return {**reply(agent, start), "heard": heard}
 
     @router.post("/{call_id}/speech")

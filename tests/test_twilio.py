@@ -226,7 +226,7 @@ def test_agent_failure_still_gives_advice_and_a_ticket(monkeypatch: pytest.Monke
         raise RuntimeError("model fell over")
     monkeypatch.setattr(CallAgent, "_respond", broken)
     store, app = Store(), FastAPI()
-    app.include_router(twilio_router(store))
+    app.include_router(twilio_router(store, print))
     client = TestClient(app)
     post(client, "/twilio/answer?patient=PT-0004", {"CallSid": "CA1"})
     post(client, "/twilio/turn?call_id=CA1", {"CallSid": "CA1", "SpeechResult": said})

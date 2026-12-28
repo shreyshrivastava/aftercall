@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import os
+from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -72,12 +73,15 @@ def start_call(patient: str, call_id: str) -> CallAgent:
     return agent
 
 
-def record(store: "Store", agent: CallAgent) -> None:
-    """Save the call so far where the staff console reads calls, so staff see it while it is live."""
+def record(store: "Store", agent: CallAgent, opt_out: Callable[[str], object]) -> None:
+    """Save the call so far where the staff console reads calls, so staff see it while it is live.
+    An opt-out also cancels the patient's planned calls."""
     store.save_call(agent.p.patient_ref, agent.snapshot())
+    if agent.result.get("opted_out"):
+        opt_out(agent.p.patient_ref)
 
 
-def twilio_router(store: "Store") -> APIRouter:
+def twilio_router(store: "Store", opt_out: Callable[[str], object]) -> APIRouter:
     router = APIRouter(prefix="/twilio")
     calls: dict[str, CallAgent] = {}  # shortcut: in-memory, one process; move to Redis/Postgres for >1 worker
     thinking: dict[str, tuple[Future[None], int]] = {}  # call -> agent working on the caller's words
@@ -110,7 +114,7 @@ def twilio_router(store: "Store") -> APIRouter:
         call_id = params.get("CallSid", "")
         agent = start_call(patient, call_id)
         calls[call_id] = agent
-        record(store, agent)
+        record(store, agent, opt_out)
         event("twilio_call_answered", call_id=call_id)
         return Response(twiml(agent, 0), media_type="application/xml")
 
@@ -127,7 +131,7 @@ def twilio_router(store: "Store") -> APIRouter:
             silent[call_id] = silent.get(call_id, 0) + 1
             if silent[call_id] >= 3:
                 agent.end_early(NO_REPLY, "no reply on the call")
-                record(store, agent)
+                record(store, agent, opt_out)
                 calls.pop(call_id)
                 silent.pop(call_id)
             return Response(twiml(agent, start), media_type="application/xml")
@@ -152,11 +156,30 @@ def twilio_router(store: "Store") -> APIRouter:
         except Exception as e:  # whatever broke, the caller still hears 999/111 advice and staff get a ticket
             event("agent_failed", call_id=call_id, error=type(e).__name__)
             risk = rule_check(agent.turns[start].text) if len(agent.turns) > start else Risk.NONE
+            if risk is not Risk.NONE:
+                agent.turns[start].red_flag = True
             agent.end_early(SYSTEM_FAULT, "system fault during the call", Risk.URGENT if risk is Risk.NONE else risk)
-        record(store, agent)
+        record(store, agent, opt_out)
         if agent.sm.state is State.CLOSED:
             calls.pop(call_id)
         return Response(twiml(agent, start), media_type="application/xml")
+
+    @router.post("/status")
+    async def status(request: Request) -> Response:
+        """Twilio says the call is over. Finishes anything the caller said just before hanging up."""
+        call_id = (await verified(request)).get("CallSid", "")
+        agent, job = calls.pop(call_id, None), thinking.pop(call_id, None)
+        silent.pop(call_id, None)
+        if agent is not None:
+            correlation_id.set(call_id)
+            if job:
+                try:
+                    await run_in_threadpool(job[0].result, 10)
+                except Exception as e:  # still record the call below
+                    event("agent_failed", call_id=call_id, error=type(e).__name__)
+            agent.hang_up()
+            record(store, agent, opt_out)
+        return Response(status_code=204)
 
     return router
 
@@ -170,6 +193,7 @@ def place_call(to: str, patient: str = "PT-0004") -> str:
     r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Calls.json", auth=(sid, token), data={
         "To": to, "From": os.environ["TWILIO_FROM"],
         "Url": f"{os.environ['PUBLIC_URL'].rstrip('/')}/twilio/answer?patient={patient}&key={url_key(token)}",
+        "StatusCallback": f"{os.environ['PUBLIC_URL'].rstrip('/')}/twilio/status?key={url_key(token)}",
         "TimeLimit": "600",  # seconds: a stuck call can't run up the bill
     }, timeout=10)
     if r.is_error:  # Twilio's message says what is wrong: unverified number, geo permission, bad token

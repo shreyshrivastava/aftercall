@@ -1,7 +1,7 @@
 """Wires a call agent against the in-process mock API. Shared by demo, evals and tests."""
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -26,7 +26,6 @@ class Env:
         self.app = create_app(faults, n_slots, start)
         self.client = TestClient(self.app, raise_server_exceptions=False)
         self.tools = ToolGateway(self.client)
-        self.kb = KnowledgeBase.load(date(2026, 12, 5))
 
     def agent(self, patient: PatientRecord | None = None, call_id: str = "CALL-1",
               outcomes: list[CallOutcome] | None = None, slow_speech: bool = False,
@@ -34,7 +33,7 @@ class Env:
         p = patient or PATIENTS["PT-0001"]
         tel = SimulatedTelephony(CALLER_ID, {p.phone: list(outcomes or [])})
         llms = (RuleBasedLLM(), RuleBasedSafetyLLM()) if offline else make_llms()
-        return CallAgent(p, *llms, self.kb, self.tools, tel, call_id, now,
+        return CallAgent(p, *llms, KnowledgeBase.load(now.date()), self.tools, tel, call_id, now,
                          purpose=p.follow_up, slow_speech=slow_speech)
 
 
