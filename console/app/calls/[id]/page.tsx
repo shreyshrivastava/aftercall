@@ -83,7 +83,7 @@ async function Call({
                       <p className="mt-1">
                         {t.text}
                         {t.interrupted && (
-                          <span className="text-muted"> — interrupted</span>
+                          <span className="text-muted"> (interrupted)</span>
                         )}
                       </p>
                     </div>

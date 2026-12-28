@@ -1,4 +1,4 @@
-"""Structured JSON logging with correlation IDs and PHI redaction."""
+"""Writes the logs, with patient details removed."""
 
 import contextvars
 import json

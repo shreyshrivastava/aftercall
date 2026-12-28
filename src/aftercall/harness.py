@@ -1,4 +1,4 @@
-"""Wires a call agent against the in-process mock API. Shared by demo, evals and tests."""
+"""Sets up a practice call with the pretend booking system, for the demo and tests."""
 
 import json
 from datetime import UTC, datetime
@@ -39,9 +39,9 @@ class Env:
 
 def demo_calls(now: datetime) -> list[tuple[str, CallResult]]:
     """Synthetic call history for the staff console demo: the eval scenarios, replayed as calls made at `now`.
-    shortcut: in-memory and regenerated on start, replace with the Postgres call store (B-17)."""
+    shortcut: in-memory and regenerated on start, replace with real saved calls."""
     out = []
-    for sc in json.loads((Path(__file__).parents[2] / "evals/scenarios/calls.json").read_text()):
+    for sc in json.loads((Path(__file__).parents[2] / "evals/data/calls.json").read_text()):
         p = PATIENTS[sc["patient"]]
         agent = Env().agent(p, call_id=f"CALL-{sc['id']}", now=now, offline=True,
                             outcomes=[CallOutcome(o) for o in sc.get("outcomes", [])])

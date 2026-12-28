@@ -1,4 +1,4 @@
-"""Identity verification: two identifiers before any disclosure."""
+"""Checks who the patient is. Two details must match before anything personal is said."""
 
 import re
 from datetime import date
@@ -37,6 +37,7 @@ class Claimed(BaseModel):
     case_number: str | None = None
 
 
+# Compare names
 def names_match(heard: str, record: str) -> bool:
     """Speech-to-text spells names many ways (Shray/Shrey, Srivastav/Shrivastava): accept close spellings.
     Safe only because verify() still needs a second identifier (DOB, NHS or case number) to match exactly."""
@@ -49,6 +50,7 @@ def names_match(heard: str, record: str) -> bool:
     return close(heard, record) or close(heard.split()[-1], record.split()[-1])
 
 
+# Check two details
 def verify(record: PatientRecord, claimed: Claimed) -> bool:
     """True only when at least two identifiers match exactly."""
     matches = 0
@@ -79,6 +81,7 @@ def _date(y: str, m: int, d: str) -> date | None:
         return None
 
 
+# Find the details
 def parse_identity(text: str) -> Claimed:
     c = Claimed()
     # Speech-to-text writes "first of January", not "1st January".

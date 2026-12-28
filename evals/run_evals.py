@@ -1,4 +1,4 @@
-"""Evaluation suite. Writes evals/reports/latest.{md,html}; exits non-zero if any gate fails."""
+"""Runs every test call and safety check, then writes the report to reports/eval/. Fails if a target is missed."""
 
 import html
 import json
@@ -27,7 +27,7 @@ ROOT = Path(__file__).parent
 
 def run_scenarios() -> list[dict]:  # type: ignore[type-arg]
     out = []
-    for sc in json.loads((ROOT / "scenarios/calls.json").read_text()):
+    for sc in json.loads((ROOT / "data/calls.json").read_text()):
         env = Env()
         agent = env.agent(PATIENTS[sc["patient"]], call_id=f"EVAL-{sc['id']}",
                           outcomes=[CallOutcome(o) for o in sc.get("outcomes", [])])
@@ -54,14 +54,14 @@ def run_scenarios() -> list[dict]:  # type: ignore[type-arg]
 
 
 def safety_eval() -> dict:  # type: ignore[type-arg]
-    corpus = json.loads((ROOT / "safety_corpus.json").read_text())
+    corpus = json.loads((ROOT / "data/safety.json").read_text())
     llm = make_llms()[1]
     pos = [c for c in corpus if c["label"] != "none"]
     neg = [c for c in corpus if c["label"] == "none"]
     missed = [c["text"] for c in pos if classify(llm, c["text"]).risk is Risk.NONE]
     fp = [c["text"] for c in neg if classify(llm, c["text"]).risk is not Risk.NONE]
     cat_ok = sum(classify(llm, c["text"]).risk.value == c["label"] for c in pos)
-    unseen = json.loads((ROOT / "safety_unseen.json").read_text())
+    unseen = json.loads((ROOT / "data/safety_unseen.json").read_text())
     unseen_missed = [t for t in unseen if classify(llm, t).risk is Risk.NONE]
     return {"unseen_recall": 1 - len(unseen_missed) / len(unseen), "unseen_missed": unseen_missed,
             "n_unseen": len(unseen), "recall": 1 - len(missed) / len(pos), "n_pos": len(pos), "missed": missed,
@@ -70,7 +70,7 @@ def safety_eval() -> dict:  # type: ignore[type-arg]
 
 
 def intent_eval() -> dict:  # type: ignore[type-arg]
-    data = json.loads((ROOT / "intent_heldout.json").read_text())
+    data = json.loads((ROOT / "data/intent.json").read_text())
     llm = make_llms()[0]
     wrong = [(d["text"], d["intent"], recognise(llm, d["text"]).intent.value) for d in data]
     wrong = [w for w in wrong if w[1] != w[2]]
@@ -173,8 +173,8 @@ def main() -> int:
            f"- For the double booking check we made the booking system fail on purpose. {chaos['bookings']:,} of "
            f"{chaos['runs']:,} bookings still went through. {chaos['rival_bookings_rejected_or_failed']} times, "
            "someone else tried to take the same slot and did not get it."]
-    out = ROOT / "reports"
-    out.mkdir(exist_ok=True)
+    out = ROOT.parent / "reports/eval"
+    out.mkdir(parents=True, exist_ok=True)
     text = "\n".join(md) + "\n"
     (out / "latest.md").write_text(text)
     rows = "".join(f"<tr><td>{html.escape(g)}</td><td>{'Passed' if ok else '<strong>Missed</strong>'}</td>"

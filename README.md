@@ -8,7 +8,7 @@ I built it as an independent proof of concept, to pick up where an AI receptioni
 
 ## Architecture
 
-![Five layers, top to bottom. Patient: web or phone call. Speech: voice to text and back. Decide: safety, understanding, next step. Act: identity, booking, answers, handover. Staff: database and staff console. The reply is spoken back to the patient.](docs/architecture.svg)
+![Five layers, top to bottom. Patient: web or phone call. Speech: listening and talking. Decide: check for danger, understand, pick the next step. Act: identity, booking, answers, handover. Staff: saved calls and the staff website. The patient hears the reply.](docs/architecture.svg)
 
 Qwen, the language model, works out what the patient means. Ordinary code picks every reply and makes every booking.
 
@@ -40,7 +40,7 @@ npm ci --prefix console
 
 The first voice call downloads the Whisper model (about 3 GB). Without an Azure key, the page uses the browser's voice.
 
-The [demo guide](docs/DEMO.md) has a five-minute script. Phone calls, Azure voice and Postgres are covered in [setup](docs/SETUP.md).
+The [demo guide](docs/demo-guide.md) has a five-minute script. Phone calls, Azure voice and Postgres are covered in [setup](docs/setup-guide.md).
 
 ## Where it fits
 
@@ -64,7 +64,7 @@ The [demo guide](docs/DEMO.md) has a five-minute script. Phone calls, Azure voic
 
 ## Results
 
-Run on 28 December 2026 with Qwen3 8B on a laptop. [Full report](evals/reports/qwen3-8b-2026-12-28.md).
+Run on 28 December 2026 with Qwen3 8B on a laptop. [Full report](reports/eval/2026-12-28-qwen3-8b.md).
 
 | Check | Result |
 |---|---|
@@ -98,23 +98,27 @@ I'd also test it with people of different ages, with different accents and with 
 ## Project layout
 
 ```
-src/aftercall/
-  dialogue/    conversation: next step (machine.py), agent (agent.py), wording (scripts.py)
-  safety/      emergency rules, AI check and safety scripts
-  nlu/         what the patient wants, and the connection to Qwen
-  identity.py  who the patient is
-  tools/       booking, with retries and protection against duplicates
-  rag/         approved answers only
-  handover/    priority, summary and time limit for staff
-  scheduler/   when to call: days 1, 3 and 7, in UK calling hours
-  voice/       web calls, Twilio phone calls, Azure voice
-  api/         API and staff console data
-console/       staff website (Next.js)
-knowledge/     the approved answers
-evals/         test conversations, safety sets and reports
-docs/          design, decisions and compliance drafts
+src/aftercall/     the app
+  dialogue/        runs the conversation
+  safety/          spots emergencies
+  nlu/             works out what the patient wants
+  identity.py      checks who the patient is
+  tools/           books appointments
+  rag/             finds approved answers
+  handover/        passes calls to staff
+  scheduler/       decides when to call
+  voice/           web and phone calls
+  api/             serves the staff website
+console/           staff website (Next.js)
+knowledge/         approved answers
+mock_api/          pretend booking system
+tests/             automated tests
+evals/             safety and conversation checks
+reports/eval/      test results
+scripts/           demo and data import
+docs/              guides, design and compliance
 ```
 
 Built with Python, FastAPI, Qwen3 8B (Ollama), Whisper, Azure Speech, Twilio, SQLAlchemy, Next.js and TypeScript.
 
-More detail: [system design](docs/system-design.md) · [decisions](docs/adr/) · [safety case draft](docs/compliance/clinical-safety-case.md) · [what still needs sign-off](docs/REVIEW_NEEDED.md)
+More detail: [system design](docs/system-design.md) · [decisions](docs/adr/) · [safety case draft](docs/compliance/clinical-safety-case.md) · [what still needs sign-off](docs/compliance/sign-off-checklist.md)

@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from aftercall.store import Store
 
 
+# Prove it is Twilio
 def signature(token: str, url: str, params: dict[str, str]) -> str:
     """Twilio request signature: HMAC-SHA1 over the full URL plus sorted POST params, base64."""
     data = url + "".join(k + v for k, v in sorted(params.items()))
@@ -184,6 +185,7 @@ def twilio_router(store: "Store", opt_out: Callable[[str], object]) -> APIRouter
     return router
 
 
+# Ring the patient
 def place_call(to: str, patient: str = "PT-0004") -> str:
     """Dial `to` from your Twilio number; Twilio then fetches /twilio/answer. Returns the CallSid."""
     sid, token = os.environ["TWILIO_ACCOUNT_SID"], os.environ["TWILIO_AUTH_TOKEN"]

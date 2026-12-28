@@ -13,4 +13,4 @@ We need a downstream follow-up agent that is testable offline, typed end to end,
 
 ## Consequences
 - Evals are fast and reproducible, and CI needs no keys.
-- The NLU and safety figures describe the stand-ins, not a real LLM. Real-provider evals are BACKLOG B-15 and a pilot gate.
+- The NLU and safety figures describe the stand-ins, not a real LLM. Real-provider evals are needed before a pilot.

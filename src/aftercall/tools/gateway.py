@@ -1,4 +1,4 @@
-"""Tool gateway: the only path from the agent to healthcare APIs. Typed tools, keyed writes, retries, breaker."""
+"""The only way to reach the booking system. Safe to retry, so nobody is booked twice."""
 
 import uuid
 from typing import Any, Protocol

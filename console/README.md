@@ -1,5 +1,10 @@
-# AfterCall staff console
+# AfterCall staff website
 
-Next.js app for practice staff. See the repo README (`make console`, `make console-check`) and `../DESIGN.md`.
+Practice staff use this Next.js site to see calls and pick up handovers.
 
-Env: `API_URL` (default http://localhost:8000), `CONSOLE_TOKEN` (must match the API's).
+Start it from the project folder with `make console`, and test it with `make console-check`. Read [DESIGN.md](DESIGN.md) before you change how it looks.
+
+It needs two settings, and `make console` fills in both:
+
+- `API_URL`: where AfterCall is running, normally http://localhost:8000
+- `CONSOLE_TOKEN`: the staff token, which must match the one AfterCall uses

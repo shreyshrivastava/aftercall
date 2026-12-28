@@ -14,7 +14,7 @@ RUN := uv run --python 3.12
 test:
 	$(RUN) pytest -q
 lint:
-	$(RUN) ruff check src mock_api evals tests demo.py
+	$(RUN) ruff check src mock_api evals tests scripts
 typecheck:
 	$(RUN) mypy
 coverage:
@@ -23,7 +23,7 @@ coverage:
 evals:
 	$(RUN) python -m evals.run_evals
 demo:
-	$(RUN) python demo.py
+	$(RUN) python scripts/demo.py
 api:
 	$(RUN) uvicorn aftercall.api.app:create_app --factory --port 8000
 mock:
@@ -36,7 +36,7 @@ console:
 console-check:
 	cd console && npx next typegen && npx tsc --noEmit && npm run lint && npx playwright test
 
-call:  ## make call TO=+44... (run `make voice` first; see docs/SETUP.md)
+call:  ## make call TO=+44... (run `make voice` first; see docs/setup-guide.md)
 	$(RUN) python -m aftercall.voice.twilio $(TO)
 
 voice:  ## call page http://localhost:8000/voice; run `make console` too and staff see each call live at :3000

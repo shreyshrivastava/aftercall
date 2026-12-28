@@ -1,4 +1,4 @@
-"""Retrieval over approved content only. Answers must cite a source ID; otherwise refuse and offer a human."""
+"""Answers questions from approved text only. With no match, it offers a person instead."""
 
 import json
 import math

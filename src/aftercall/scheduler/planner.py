@@ -1,4 +1,4 @@
-"""Follow-up plans: day offsets, UK call windows, bank holidays, attempt caps, opt-out, keyed jobs."""
+"""Decides when to call: UK hours, no bank holidays, limited tries, and never after an opt-out."""
 
 import uuid
 from datetime import date, datetime, time, timedelta
@@ -79,6 +79,7 @@ class Scheduler:
         self.jobs[job.job_id] = job
         return True
 
+    # Plan the calls
     def create_plan(self, plan_id: str, patient_ref: str, anchor: datetime, cfg: PlanConfig) -> list[Job]:
         if patient_ref in self.opted_out:
             return []
@@ -86,6 +87,7 @@ class Scheduler:
                     attempt=1, due_at=next_allowed(anchor + timedelta(days=d), cfg)) for d in cfg.day_offsets]
         return [j for j in jobs if self.enqueue(j)]
 
+    # Cancel all calls
     def opt_out(self, patient_ref: str) -> int:
         """Honoured immediately: removes every pending job for the patient."""
         self.opted_out.add(patient_ref)
@@ -98,6 +100,7 @@ class Scheduler:
         return [j for j in self.jobs.values()
                 if j.due_at <= now and in_window(now, cfg) and j.patient_ref not in self.opted_out]
 
+    # Allowed to call?
     def may_call(self, job: Job, now: datetime, cfg: PlanConfig) -> bool:
         if job.patient_ref in self.opted_out or not in_window(now, cfg):
             return False
@@ -105,6 +108,7 @@ class Scheduler:
         today = [t for t in times if t.astimezone(UK).date() == now.astimezone(UK).date()]
         return len(times) < cfg.max_attempts_per_plan and len(today) < cfg.max_attempts_per_day
 
+    # Try again later
     def record_attempt(self, job: Job, now: datetime, answered: bool, cfg: PlanConfig) -> Job | None:
         """Consumes the job. On no answer, returns the follow-up retry job (or None if capped)."""
         self.jobs.pop(job.job_id, None)

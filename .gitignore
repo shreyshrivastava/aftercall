@@ -9,3 +9,9 @@ console/test-results/
 secrets.local
 .console-token
 .DS_Store
+
+# Made on each run, or private to this Mac
+reports/eval/latest.*
+reports/demo-transcript.md
+local-notes/
+.claude/

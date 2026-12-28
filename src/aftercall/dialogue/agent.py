@@ -1,4 +1,4 @@
-"""Dialogue orchestrator: one call, scripted against the state machine, safety-first on every turn."""
+"""Runs one call from start to finish. Every reply is checked for danger first."""
 
 import re
 import time
@@ -126,6 +126,7 @@ class CallAgent:
         self.stashed: tuple[str | None, str] = (None, "")
 
     # -- helpers -------------------------------------------------------------------------------------
+    # Speak a line
     def say(self, text: str, discloses: bool = False, latency: float | None = None,
             barge_in_after: int | None = None) -> None:
         chunks, interrupted = self.tts.stream(text, barge_in_after)
@@ -134,6 +135,7 @@ class CallAgent:
                                     discloses=discloses, verified=self.sm.verified, latency_ms=latency,
                                     interrupted=interrupted))
 
+    # Pass to staff
     def _handover(self, trigger: str, risk: Risk, actions: list[str]) -> None:
         if self.sm.state is not State.HANDOVER:
             self.sm.to(State.HANDOVER, trigger)
@@ -189,6 +191,7 @@ class CallAgent:
         return CallResult(call_id=self.call_id, outcome=outcome, turns=self.turns, transitions=self.sm.history,
                           verified=self.sm.verified, final_state=self.sm.state, **self.result)
 
+    # Hear and reply
     def handle(self, line: str, barge_in_after: int | None = None) -> None:
         # Backchannels ("ok", "mm") over the agent do not interrupt playback.
         if barge_in_after is not None and self.turns and not is_backchannel(line):
@@ -206,6 +209,7 @@ class CallAgent:
         if reply:
             self.say(reply, discloses, latency)
 
+    # Choose the reply
     def _respond(self, text: str) -> tuple[str | None, bool, bool]:
         # 1. Safety on every turn, before anything else. Rules override the LLM.
         verdict = classify(self.safety_llm, text)
@@ -216,12 +220,14 @@ class CallAgent:
             self.say(SCRIPTS[verdict.risk])
             self._handover(f"red flag ({verdict.risk.value})", verdict.risk, [f"read {verdict.risk.value} script"])
             return None, False, True
+        # Say it again
         if REPEAT_RE.search(text):
             self.voice = self.voice.model_copy(update={"endpoint_silence_ms": 1000})  # slower-speech mode
             return self.last_prompt, False, False
         st = self.sm.state
         if st is State.IDENTITY_VERIFICATION and not self.pending and parse_identity(text) != Claimed():
             return self._identity(text), False, False  # identity details: no intent model, which misreads them
+        # Say goodbye
         if self._finished(text):
             self.pending = None
             self.sm.to(State.CLOSED, "caller said goodbye")
@@ -235,11 +241,14 @@ class CallAgent:
             return self._answer_pending(text, Intent.UNKNOWN)
         if stop_calls and self.pending == "opt_out":  # said it again instead of "yes"
             return self._answer_pending("yes", Intent.CONFIRM)
+        # Understand the request
         intent = IntentResult(intent=Intent.OPT_OUT, confidence=1) if stop_calls else recognise(self.llm, text)
+        # Stop future calls
         if intent.intent is Intent.OPT_OUT and self.pending != "opt_out":
             self.stashed = (self.pending, self.pending_prompt)
             return self._ask("opt_out", "Just to check, would you like us to stop these follow-up calls? "
                                         "Please say yes or no."), False, True
+        # Get a person
         if intent.intent is Intent.REQUEST_HUMAN:
             self.say(HUMAN_ACK)
             self._handover("caller requested a human", Risk.NONE, ["warm transfer requested"])
@@ -248,6 +257,7 @@ class CallAgent:
             return self._answer_pending(text, intent.intent)
         if st is State.IDENTITY_VERIFICATION:
             return self._identity(text), False, False
+        # Answer a question
         if QUESTION_RE.search(text.strip()) and intent.intent not in (Intent.RESCHEDULE, Intent.CANCEL):
             ans = self.kb.answer(text)
             said = ans.text.replace("Would you like that?", "I've asked them to call you.") if ans.refused else ans.text
@@ -260,6 +270,7 @@ class CallAgent:
             return f"{self._symptom()} Which day would suit you for the appointment?", True, True
         if st is State.SCHEDULING and intent.intent is not Intent.CANCEL:  # caller is naming a day or time
             return self._schedule(text), True, True
+        # Not understood
         if intent.intent is Intent.UNKNOWN:
             self.low_conf += 1
             if self.low_conf >= 2:
@@ -277,6 +288,7 @@ class CallAgent:
         self.sm.to(State.CLOSED, "check-in complete")
         return "That's really good to hear. Thanks for your time, and take care. Bye for now.", False, True
 
+    # Is it goodbye?
     def _finished(self, text: str) -> bool:
         if self.pending == "opt_out" or not GOODBYE_RE.match(text):
             return False
@@ -294,6 +306,7 @@ class CallAgent:
         return ("Thanks for letting me know. I can't give medical advice myself, but I've asked the clinical team "
                 "to review this and call you back. If it gets worse, call NHS 111, or 999 in an emergency.")
 
+    # Check who it is
     def _identity(self, text: str) -> str:
         got = parse_identity(text)
         if self.asked_surname and got == Claimed() and (
@@ -385,6 +398,7 @@ class CallAgent:
         self.sm.to(State.CLOSED, "opt-out honoured")
         self.pending = None
 
+    # Book the slot
     def _on_booking(self, yes: bool) -> str:
         if not yes or not self.offered_slot:
             self.offered_slot = None
@@ -400,6 +414,7 @@ class CallAgent:
         # The reference stays in the record; reading "APT-8de4b627" aloud helps nobody.
         return f"Brilliant, you're booked in for {self.offered_when}. Take care, bye for now."
 
+    # Ask staff to call
     def _callback(self, reason: str, priority: str) -> None:
         if "handover" not in self.result:  # staff need to see every promised callback in their queue
             summary = HandoverSummary(patient_ref=self.p.patient_ref, call_id=self.call_id, trigger=reason,
@@ -415,6 +430,7 @@ class CallAgent:
         except ToolError:
             event("callback_api_failed", call_id=self.call_id)
 
+    # Offer a slot
     def _schedule(self, text: str) -> str:
         want = slots_from_text(text)
         day, part = want.day, want.part_of_day

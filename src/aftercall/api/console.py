@@ -1,4 +1,4 @@
-"""Read model for the staff console: handover queue, calls, transcripts, overview. Staff token required."""
+"""Gives the staff website its data. Needs the staff token."""
 
 import hmac
 import os

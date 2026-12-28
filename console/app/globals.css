@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Tokens: see DESIGN.md at the repo root. Add a token there before adding one here. */
+/* Tokens: see console/DESIGN.md. Add a token there before adding one here. */
 @theme {
   --color-page: #f0f4f5;
   --color-surface: #ffffff;

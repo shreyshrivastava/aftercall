@@ -1,4 +1,4 @@
-"""Human handover: structured summary (<=150 words, facts only), priority, SLA timer."""
+"""Passes a call to staff with a short summary, a priority and a time limit."""
 
 from datetime import datetime, timedelta
 from enum import StrEnum

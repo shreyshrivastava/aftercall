@@ -28,6 +28,7 @@ PAGE = Path(__file__).parent / "static" / "voice.html"
 WHISPER = os.environ.get("WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
 
 
+# Speech to text
 def transcribe(audio: bytes, hint: str) -> str:
     """Local Whisper. The hint (the patient we are calling) biases spelling of names it has never seen."""
     import mlx_whisper  # optional 'voice' dependency group, Apple Silicon only
@@ -73,6 +74,7 @@ def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRoute
         enabled()
         return PAGE.read_text()
 
+    # Start a call
     @router.post("/start")
     def start(patient: str = "PT-0001") -> dict[str, object]:
         enabled()
@@ -93,6 +95,7 @@ def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRoute
                 agent.handle(body.text.strip())
         return reply(agent, start)
 
+    # End the call
     @router.post("/{call_id}/hangup", status_code=204)
     def hangup(call_id: str) -> None:
         enabled()
@@ -124,6 +127,7 @@ def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRoute
         heard = await run_in_threadpool(hear)  # speech-to-text and the model both block
         return {**reply(agent, start), "heard": heard}
 
+    # Text to speech
     @router.post("/{call_id}/speech")
     async def speech(call_id: str, body: TurnIn) -> Response:
         """Natural voice for one of AfterCall's own lines in this call."""

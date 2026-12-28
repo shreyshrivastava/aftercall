@@ -1,4 +1,4 @@
-Read ../DESIGN.md before changing any UI here, and keep `make console-check` green.
+Read DESIGN.md before changing any UI here, and keep `make console-check` green.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

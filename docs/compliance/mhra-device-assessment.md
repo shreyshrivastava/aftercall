@@ -1,4 +1,4 @@
-# Medical device qualification note (draft — R-08)
+# Medical device qualification note (draft: R-08)
 
 **This is not a regulatory conclusion.** Recorded for review by regulatory affairs.
 

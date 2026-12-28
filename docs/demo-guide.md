@@ -46,14 +46,14 @@ Then finish with: **"The AI listens, but code decides."**
 make demo
 ```
 
-Runs in under a second, offline. All of it is synthetic. Output goes to the terminal and to [demo-transcript.md](demo-transcript.md).
+This takes about a second and works offline, with made-up patients. You can read it in the terminal or in `reports/demo-transcript.md`.
 
 | Step | What to look for |
 |---|---|
-| 1. Emma handoff | `POST /handoffs` creates jobs on days 1, 3 and 7; the duplicate webhook returns the same plan |
-| 2. No answer | `DIALING → NO_ANSWER → CLOSED`; the retry is scheduled 2 h later, inside the UK call window |
-| 3. Verified call + reschedule | Nothing personal is said before name and DOB match; then recording consent, purpose, check-in, and a Tuesday-morning slot is booked with an idempotency key |
-| 4. Emergency | "crushing pain in my chest" → 999 script → `SAFETY_CHECK → HANDOVER → CLOSED`; P1 warm transfer, 5-minute SLA, summary of verbatim quotes |
-| 5. Failed verification | Two wrong answers → nothing disclosed → callback to the registered number |
+| 1. A patient is passed over from EMMA | Calls are planned for days 1, 3 and 7. Sending the same request twice doesn't plan them twice |
+| 2. Nobody answers | It tries again two hours later, within UK calling hours |
+| 3. The patient answers | Nothing personal is said until the name and date of birth match. Then it checks in and books Tuesday morning |
+| 4. An emergency | "Crushing pain in my chest" gets the 999 script. Staff get a top-priority handover with the patient's own words and five minutes to respond |
+| 5. The wrong person answers | After two wrong answers it reveals nothing, and asks staff to call the number on record |
 
-Turn latencies in the transcript come from the simulated pipeline (see the eval report notes). They are not real call timings.
+The reply times shown are estimates, not timings from real calls.

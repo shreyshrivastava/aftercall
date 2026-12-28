@@ -1,4 +1,4 @@
-"""Timeouts, exponential backoff with jitter, and circuit breakers for external calls."""
+"""Retries failed calls to other systems, and stops trying when they stay down."""
 
 import random
 import time

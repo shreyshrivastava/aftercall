@@ -5,73 +5,73 @@
 <filter id="s" x="-10%" y="-10%" width="120%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>
 <rect width="1400" height="1275" rx="18" fill="#f4f7f9"/>
 <text x="50" y="62" font-size="34" font-weight="700" fill="#12263a">AfterCall: how a call works</text>
-<text x="50" y="94" font-size="19" fill="#425563">Words go down the layers. The reply comes back up.</text>
+<text x="50" y="94" font-size="19" fill="#425563">What the patient says goes down. The reply comes back up.</text>
 <path d="M320 309l90 -70h900l-90 70z" fill="#12263a" opacity=".22" filter="url(#s)"/>
 <g stroke="#9fb0bd" stroke-width="1.2" stroke-linejoin="round"><path d="M300 275l90 -70h900l-90 70z" fill="#ffffff"/><path d="M1200 275l90 -70v18l-90 70z" fill="#cfe0f0"/><path d="M300 275h900v18h-900z" fill="#cfe0f0"/></g>
 <circle cx="74" cy="213" r="24" fill="#005eb8"/><text x="74" y="221" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">1</text><text x="112" y="215" font-size="27" font-weight="700" fill="#12263a">Patient</text><text x="112" y="241" font-size="17" fill="#425563">How we reach them</text>
 <g stroke="#003f7d" stroke-width="1.2" stroke-linejoin="round"><path d="M375 159l28 -22h390l-28 22z" fill="#4a90d9"/><path d="M765 159l28 -22v96l-28 22z" fill="#003f7d"/><path d="M375 159h390v96h-390z" fill="#005eb8"/></g>
 <text x="391" y="201" font-size="22" font-weight="700" fill="#fff">Web call</text>
-<text x="391" y="229" font-size="16.5" font-weight="400" fill="#fff">Browser and microphone</text>
+<text x="391" y="229" font-size="16.5" font-weight="400" fill="#fff">In the browser, with a microphone</text>
 <g stroke="#003f7d" stroke-width="1.2" stroke-linejoin="round"><path d="M803 159l28 -22h390l-28 22z" fill="#4a90d9"/><path d="M1193 159l28 -22v96l-28 22z" fill="#003f7d"/><path d="M803 159h390v96h-390z" fill="#005eb8"/></g>
 <text x="819" y="201" font-size="22" font-weight="700" fill="#fff">Phone call</text>
-<text x="819" y="229" font-size="16.5" font-weight="400" fill="#fff">Twilio phone line</text>
+<text x="819" y="229" font-size="16.5" font-weight="400" fill="#fff">A normal call, through Twilio</text>
 <path d="M750.0 299v46" stroke="#425563" stroke-width="4" marker-end="url(#a)"/>
 <path d="M320 541l90 -70h900l-90 70z" fill="#12263a" opacity=".22" filter="url(#s)"/>
 <g stroke="#9fb0bd" stroke-width="1.2" stroke-linejoin="round"><path d="M300 507l90 -70h900l-90 70z" fill="#ffffff"/><path d="M1200 507l90 -70v18l-90 70z" fill="#cde5e5"/><path d="M300 507h900v18h-900z" fill="#cde5e5"/></g>
-<circle cx="74" cy="445" r="24" fill="#00787a"/><text x="74" y="453" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">2</text><text x="112" y="447" font-size="27" font-weight="700" fill="#12263a">Speech</text><text x="112" y="473" font-size="17" fill="#425563">Voice to text and back</text>
+<circle cx="74" cy="445" r="24" fill="#00787a"/><text x="74" y="453" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">2</text><text x="112" y="447" font-size="27" font-weight="700" fill="#12263a">Speech</text><text x="112" y="473" font-size="17" fill="#425563">Listens and talks</text>
 <g stroke="#005052" stroke-width="1.2" stroke-linejoin="round"><path d="M375 391l28 -22h390l-28 22z" fill="#3fa9ab"/><path d="M765 391l28 -22v96l-28 22z" fill="#005052"/><path d="M375 391h390v96h-390z" fill="#00787a"/></g>
-<text x="391" y="423" font-size="22" font-weight="700" fill="#fff">Speech to text</text>
+<text x="391" y="423" font-size="22" font-weight="700" fill="#fff">Listening</text>
 <text x="391" y="448" font-size="16.5" font-weight="400" fill="#fff">Web: Whisper on this Mac</text>
 <text x="391" y="473" font-size="16.5" font-weight="400" fill="#fff">Phone: Twilio</text>
 <g stroke="#005052" stroke-width="1.2" stroke-linejoin="round"><path d="M803 391l28 -22h390l-28 22z" fill="#3fa9ab"/><path d="M1193 391l28 -22v96l-28 22z" fill="#005052"/><path d="M803 391h390v96h-390z" fill="#00787a"/></g>
-<text x="819" y="423" font-size="22" font-weight="700" fill="#fff">Text to speech</text>
-<text x="819" y="448" font-size="16.5" font-weight="400" fill="#fff">Web: Azure neural voice</text>
+<text x="819" y="423" font-size="22" font-weight="700" fill="#fff">Talking</text>
+<text x="819" y="448" font-size="16.5" font-weight="400" fill="#fff">Web: Azure voice</text>
 <text x="819" y="473" font-size="16.5" font-weight="400" fill="#fff">Phone: Twilio voice</text>
 <path d="M750.0 531v46" stroke="#425563" stroke-width="4" marker-end="url(#a)"/>
 <path d="M320 773l90 -70h900l-90 70z" fill="#12263a" opacity=".22" filter="url(#s)"/>
 <g stroke="#9fb0bd" stroke-width="1.2" stroke-linejoin="round"><path d="M300 739l90 -70h900l-90 70z" fill="#ffffff"/><path d="M1200 739l90 -70v18l-90 70z" fill="#dfd3ec"/><path d="M300 739h900v18h-900z" fill="#dfd3ec"/></g>
-<circle cx="74" cy="677" r="24" fill="#5b2d8e"/><text x="74" y="685" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">3</text><text x="112" y="679" font-size="27" font-weight="700" fill="#12263a">Decide</text><text x="112" y="705" font-size="17" fill="#425563">Runs in this order</text>
+<circle cx="74" cy="677" r="24" fill="#5b2d8e"/><text x="74" y="685" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">3</text><text x="112" y="679" font-size="27" font-weight="700" fill="#12263a">Decide</text><text x="112" y="705" font-size="17" fill="#425563">Danger check is first</text>
 <g stroke="#3d1d61" stroke-width="1.2" stroke-linejoin="round"><path d="M345 623l28 -22h244.66666666666669l-28 22z" fill="#8f66bd"/><path d="M589.6666666666667 623l28 -22v96l-28 22z" fill="#3d1d61"/><path d="M345 623h244.66666666666669v96h-244.66666666666669z" fill="#5b2d8e"/></g>
-<text x="361" y="655" font-size="22" font-weight="700" fill="#fff">1  Safety</text>
-<text x="361" y="680" font-size="16.5" font-weight="400" fill="#fff">Rules plus Qwen</text>
-<text x="361" y="705" font-size="16.5" font-weight="400" fill="#fff">AI can only raise risk</text>
+<text x="361" y="655" font-size="22" font-weight="700" fill="#fff">1  Check for danger</text>
+<text x="361" y="680" font-size="16.5" font-weight="400" fill="#fff">Fixed rules and Qwen AI</text>
+<text x="361" y="705" font-size="16.5" font-weight="400" fill="#fff">Emergency: 999 script now</text>
 <g stroke="#3d1d61" stroke-width="1.2" stroke-linejoin="round"><path d="M647.6666666666667 623l28 -22h244.66666666666669l-28 22z" fill="#8f66bd"/><path d="M892.3333333333335 623l28 -22v96l-28 22z" fill="#3d1d61"/><path d="M647.6666666666667 623h244.66666666666669v96h-244.66666666666669z" fill="#5b2d8e"/></g>
 <text x="663.6666666666667" y="655" font-size="22" font-weight="700" fill="#fff">2  Understand</text>
-<text x="663.6666666666667" y="680" font-size="16.5" font-weight="400" fill="#fff">Qwen3 8B, on this Mac</text>
-<text x="663.6666666666667" y="705" font-size="16.5" font-weight="400" fill="#fff">Finds what they want</text>
+<text x="663.6666666666667" y="680" font-size="16.5" font-weight="400" fill="#fff">Qwen AI, on this Mac</text>
+<text x="663.6666666666667" y="705" font-size="16.5" font-weight="400" fill="#fff">What does the patient want?</text>
 <g stroke="#3d1d61" stroke-width="1.2" stroke-linejoin="round"><path d="M950.3333333333335 623l28 -22h244.66666666666669l-28 22z" fill="#8f66bd"/><path d="M1195.0000000000002 623l28 -22v96l-28 22z" fill="#3d1d61"/><path d="M950.3333333333335 623h244.66666666666669v96h-244.66666666666669z" fill="#5b2d8e"/></g>
-<text x="966.3333333333335" y="655" font-size="22" font-weight="700" fill="#fff">3  Next step</text>
-<text x="966.3333333333335" y="680" font-size="16.5" font-weight="400" fill="#fff">State machine in code</text>
-<text x="966.3333333333335" y="705" font-size="16.5" font-weight="400" fill="#fff">Picks scripted reply</text>
+<text x="966.3333333333335" y="655" font-size="22" font-weight="700" fill="#fff">3  Pick the next step</text>
+<text x="966.3333333333335" y="680" font-size="16.5" font-weight="400" fill="#fff">Code decides, not the AI</text>
+<text x="966.3333333333335" y="705" font-size="16.5" font-weight="400" fill="#fff">Replies are pre-written</text>
 <path d="M750.0 763v46" stroke="#425563" stroke-width="4" marker-end="url(#a)"/>
 <path d="M320 1005l90 -70h900l-90 70z" fill="#12263a" opacity=".22" filter="url(#s)"/>
 <g stroke="#9fb0bd" stroke-width="1.2" stroke-linejoin="round"><path d="M300 971l90 -70h900l-90 70z" fill="#ffffff"/><path d="M1200 971l90 -70v18l-90 70z" fill="#f1dccd"/><path d="M300 971h900v18h-900z" fill="#f1dccd"/></g>
-<circle cx="74" cy="909" r="24" fill="#a3480b"/><text x="74" y="917" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">4</text><text x="112" y="911" font-size="27" font-weight="700" fill="#12263a">Act</text><text x="112" y="937" font-size="17" fill="#425563">Only code can act</text>
+<circle cx="74" cy="909" r="24" fill="#a3480b"/><text x="74" y="917" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">4</text><text x="112" y="911" font-size="27" font-weight="700" fill="#12263a">Act</text><text x="112" y="937" font-size="17" fill="#425563">Code acts, not the AI</text>
 <g stroke="#753207" stroke-width="1.2" stroke-linejoin="round"><path d="M345 855l28 -22h169.0l-28 22z" fill="#d98148"/><path d="M514.0 855l28 -22v96l-28 22z" fill="#753207"/><path d="M345 855h169.0v96h-169.0z" fill="#a3480b"/></g>
 <text x="361" y="887" font-size="22" font-weight="700" fill="#fff">Identity</text>
-<text x="361" y="912" font-size="16.5" font-weight="400" fill="#fff">Two matching</text>
-<text x="361" y="937" font-size="16.5" font-weight="400" fill="#fff">details needed</text>
+<text x="361" y="912" font-size="16.5" font-weight="400" fill="#fff">Two details</text>
+<text x="361" y="937" font-size="16.5" font-weight="400" fill="#fff">must match</text>
 <g stroke="#753207" stroke-width="1.2" stroke-linejoin="round"><path d="M572.0 855l28 -22h169.0l-28 22z" fill="#d98148"/><path d="M741.0 855l28 -22v96l-28 22z" fill="#753207"/><path d="M572.0 855h169.0v96h-169.0z" fill="#a3480b"/></g>
 <text x="588.0" y="887" font-size="22" font-weight="700" fill="#fff">Booking</text>
-<text x="588.0" y="912" font-size="16.5" font-weight="400" fill="#fff">Mock GP diary,</text>
-<text x="588.0" y="937" font-size="16.5" font-weight="400" fill="#fff">no double booking</text>
+<text x="588.0" y="912" font-size="16.5" font-weight="400" fill="#fff">Practice diary</text>
+<text x="588.0" y="937" font-size="16.5" font-weight="400" fill="#fff">(made up for now)</text>
 <g stroke="#753207" stroke-width="1.2" stroke-linejoin="round"><path d="M799.0 855l28 -22h169.0l-28 22z" fill="#d98148"/><path d="M968.0 855l28 -22v96l-28 22z" fill="#753207"/><path d="M799.0 855h169.0v96h-169.0z" fill="#a3480b"/></g>
 <text x="815.0" y="887" font-size="22" font-weight="700" fill="#fff">Answers</text>
-<text x="815.0" y="912" font-size="16.5" font-weight="400" fill="#fff">Approved text only,</text>
-<text x="815.0" y="937" font-size="16.5" font-weight="400" fill="#fff">or it says no</text>
+<text x="815.0" y="912" font-size="16.5" font-weight="400" fill="#fff">Approved text, or</text>
+<text x="815.0" y="937" font-size="16.5" font-weight="400" fill="#fff">offers a person</text>
 <g stroke="#753207" stroke-width="1.2" stroke-linejoin="round"><path d="M1026.0 855l28 -22h169.0l-28 22z" fill="#d98148"/><path d="M1195.0 855l28 -22v96l-28 22z" fill="#753207"/><path d="M1026.0 855h169.0v96h-169.0z" fill="#a3480b"/></g>
 <text x="1042.0" y="887" font-size="22" font-weight="700" fill="#fff">Handover</text>
-<text x="1042.0" y="912" font-size="16.5" font-weight="400" fill="#fff">Priority, summary</text>
-<text x="1042.0" y="937" font-size="16.5" font-weight="400" fill="#fff">and time limit</text>
+<text x="1042.0" y="912" font-size="16.5" font-weight="400" fill="#fff">Staff get a short</text>
+<text x="1042.0" y="937" font-size="16.5" font-weight="400" fill="#fff">note and a deadline</text>
 <path d="M750.0 995v46" stroke="#425563" stroke-width="4" marker-end="url(#a)"/>
 <path d="M320 1237l90 -70h900l-90 70z" fill="#12263a" opacity=".22" filter="url(#s)"/>
 <g stroke="#9fb0bd" stroke-width="1.2" stroke-linejoin="round"><path d="M300 1203l90 -70h900l-90 70z" fill="#ffffff"/><path d="M1200 1203l90 -70v18l-90 70z" fill="#d5e5d3"/><path d="M300 1203h900v18h-900z" fill="#d5e5d3"/></g>
-<circle cx="74" cy="1141" r="24" fill="#2f5d2b"/><text x="74" y="1149" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">5</text><text x="112" y="1143" font-size="27" font-weight="700" fill="#12263a">Staff</text><text x="112" y="1169" font-size="17" fill="#425563">People stay in charge</text>
+<circle cx="74" cy="1141" r="24" fill="#2f5d2b"/><text x="74" y="1149" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">5</text><text x="112" y="1143" font-size="27" font-weight="700" fill="#12263a">Staff</text><text x="112" y="1169" font-size="17" fill="#425563">People take over</text>
 <g stroke="#1f401d" stroke-width="1.2" stroke-linejoin="round"><path d="M375 1087l28 -22h390l-28 22z" fill="#6a9b65"/><path d="M765 1087l28 -22v96l-28 22z" fill="#1f401d"/><path d="M375 1087h390v96h-390z" fill="#2f5d2b"/></g>
-<text x="391" y="1129" font-size="22" font-weight="700" fill="#fff">Database</text>
-<text x="391" y="1157" font-size="16.5" font-weight="400" fill="#fff">Calls, claims, audit log</text>
+<text x="391" y="1129" font-size="22" font-weight="700" fill="#fff">Saved calls</text>
+<text x="391" y="1157" font-size="16.5" font-weight="400" fill="#fff">Every call, and who took it over</text>
 <g stroke="#1f401d" stroke-width="1.2" stroke-linejoin="round"><path d="M803 1087l28 -22h390l-28 22z" fill="#6a9b65"/><path d="M1193 1087l28 -22v96l-28 22z" fill="#1f401d"/><path d="M803 1087h390v96h-390z" fill="#2f5d2b"/></g>
-<text x="819" y="1129" font-size="22" font-weight="700" fill="#fff">Staff console</text>
-<text x="819" y="1157" font-size="16.5" font-weight="400" fill="#fff">Queue, transcripts, claim</text>
+<text x="819" y="1129" font-size="22" font-weight="700" fill="#fff">Staff website</text>
+<text x="819" y="1157" font-size="16.5" font-weight="400" fill="#fff">Live calls, and who needs help first</text>
 <path d="M1298 951h34V225h-34" fill="none" stroke="#425563" stroke-width="4" stroke-dasharray="9 7" marker-end="url(#a)"/>
-<text transform="translate(1362 588.0) rotate(-90)" text-anchor="middle" font-size="18" font-weight="600" fill="#425563">Reply spoken to the patient</text></svg>
+<text transform="translate(1362 588.0) rotate(-90)" text-anchor="middle" font-size="18" font-weight="600" fill="#425563">The patient hears the reply</text></svg>

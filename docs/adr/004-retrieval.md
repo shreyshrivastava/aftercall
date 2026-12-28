@@ -1,4 +1,4 @@
-# ADR-004: Retrieval — in-memory TF-IDF now, pgvector later
+# ADR-004: Retrieval: in-memory TF-IDF now, pgvector later
 
 Status: Accepted · Date: 2026-12-05
 

@@ -1,4 +1,4 @@
-"""LLM intent recognition with schema-validated JSON output and confidence thresholds."""
+"""Works out what the patient wants. Unsure or broken answers from the AI are not trusted."""
 
 import json
 import re

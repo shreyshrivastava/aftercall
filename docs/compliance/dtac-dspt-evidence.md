@@ -1,4 +1,4 @@
-# DTAC and DSPT evidence map (draft — R-20)
+# DTAC and DSPT evidence map (draft: R-20)
 
 | Area | Requirement | Evidence now | Gap |
 |---|---|---|---|

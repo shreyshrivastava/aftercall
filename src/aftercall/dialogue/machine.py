@@ -1,4 +1,4 @@
-"""Explicit conversation state machine. Every transition is logged; illegal ones raise."""
+"""The steps a call can take. Any other step is an error."""
 
 from enum import StrEnum
 

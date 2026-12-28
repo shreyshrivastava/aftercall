@@ -1,4 +1,4 @@
-# DPIA (draft) — UK GDPR Art. 35
+# DPIA (draft): UK GDPR Art. 35
 
 DRAFT for DPO review (R-02). Not legal advice. A completed and signed DPIA must exist before any live data is used.
 

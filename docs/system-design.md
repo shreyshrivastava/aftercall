@@ -1,10 +1,10 @@
-# AfterCall AI — System Design
+# System design
 
-Status: proof of concept design, 2026-12-05. Items marked **[built]** exist in this repository; everything else is design only.
+This is how a production version would work. Anything marked **[built]** is already in this repository.
 
 ## 1. Context, goals and non-goals
 
-EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient's inbound call, captures the request, and can book or cancel routine appointments. Requests go into EMIS Web, SystmOne, Accurx or eConsult and are reviewed in EMMA Hub. AfterCall picks up where a request or procedure needs **clinical-pathway follow-up**: it runs scheduled check-ins (day 1/3/7) using approved scripts only, books or reschedules appointments, and hands over to a human whenever risk appears. Generic reminder and recall calls are out of scope, because QuantumLoopAI already sells outbound campaigns and SOPHIA SMS follow-up. Research behind these changes is in [reports/Voice AI agent design system.md](../reports/Voice%20AI%20agent%20design%20system.md), and the decision is ADR-007.
+EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient's inbound call, captures the request, and can book or cancel routine appointments. Requests go into EMIS Web, SystmOne, Accurx or eConsult and are reviewed in EMMA Hub. AfterCall picks up where a request or procedure needs **clinical-pathway follow-up**: it runs scheduled check-ins (day 1/3/7) using approved scripts only, books or reschedules appointments, and hands over to a human whenever risk appears. Generic reminder and recall calls are out of scope, because QuantumLoopAI already sells outbound campaigns and SOPHIA SMS follow-up. [ADR-007](adr/007-align-with-emma-platform.md) explains why.
 
 ### Target platform: align with EMMA's estate (ADR-007)
 
@@ -13,10 +13,10 @@ EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient'
 | Hosting | Local / Docker | **Azure UK South**, with UK West as the paired region, to match EMMA's Azure UK hosting and England data residency |
 | Clinical systems | Mock FHIR-style API | **IM1** to EMIS Web and SystmOne for appointments; **GP Connect / FHIR** for read; Accurx task submission for staff work items |
 | Handoff source | `POST /handoffs` webhook | The same contract, sent from EMMA's request pipeline (ARMS) with `patient_ref` and request type |
-| Staff console and handover queue | Not built | **EMMA Hub**: callbacks, escalation tickets, recordings and transcripts appear alongside EMMA's |
-| STT/TTS | Simulated | Azure Speech, UK region (to verify), en-GB neural voices; Speechmatics as an alternative |
-| LLM | Offline stand-in | Azure OpenAI **regional UK South** deployment (the EU Data Zone excludes the UK), or Claude on Bedrock eu-west-2. **Model availability not yet verified** |
-| Telephony | Simulated, Twilio-shaped | The practice's existing telephony or EMMA's carrier route, pinned to the UK/IE region; LLM-based answering-machine detection |
+| Staff website and handover queue | Built here with Next.js | **EMMA Hub**: callbacks, escalation tickets, recordings and transcripts appear alongside EMMA's |
+| STT/TTS | Whisper and Azure on the web page, Twilio on the phone | Azure Speech, UK region (to verify), en-GB neural voices; Speechmatics as an alternative |
+| LLM | Qwen3 8B through Ollama, or keyword rules offline | Azure OpenAI **regional UK South** deployment (the EU Data Zone excludes the UK), or Claude on Bedrock eu-west-2. **Model availability not yet verified** |
+| Telephony | Twilio, or simulated for tests | The practice's existing telephony or EMMA's carrier route, pinned to the UK/IE region; LLM-based answering-machine detection |
 | Device status | Open question | Plan for registration as an **MHRA Class I medical device**, following EMMA's precedent (R-08) |
 
 **Goals**
@@ -100,7 +100,7 @@ flowchart TB
   classDef b stroke-width:3px
 ```
 
-Bold boxes are **[built]** in the proof of concept. Consent is currently handled inside the orchestrator and scheduler (opt-out, recording notice). The audit service is an in-memory list in the API. The admin console is not built.
+Bold boxes are **[built]** in the proof of concept. Consent is currently handled inside the orchestrator and scheduler (opt-out, recording notice). The audit log is saved with the calls. A basic staff website is built; in production, staff would use EMMA Hub.
 
 | Component | Responsibility | Proof of concept module |
 |---|---|---|
@@ -404,17 +404,17 @@ Retention runs as a nightly job **[not built]**. Audio is kept for 30 days and t
 - **Encryption:** TLS 1.2+ (1.3 preferred) everywhere; AES-256 at rest with per-tenant KMS keys; column encryption for phone numbers and turn text.
 - **Key management:** cloud KMS in a UK region; rotation every year; secrets in a secret manager, never in files.
 - **RBAC:** `clinician` (escalations, turns for assigned patients), `staff` (plans, callbacks), `ig_admin` (subject access and erasure exports), `engineer` (telemetry only, no PHI). Break-glass access is audited.
-- **Audit:** every read and write of patient data goes to `audit_events` **[in-memory version built in the API]**.
+- **Audit:** every read and write of patient data goes to `audit_events` **[basic version built]**.
 - **PII handling:** pseudonymised `patient_ref` everywhere; identifiers stay in the EHR; telemetry carries IDs only.
 - **Vendor risk:** Art. 28 contracts, no training on our data, zero retention where available, UK/EEA processing, DTAC supplier questions (R-05).
-- **Accessibility:** slower-speech endpointing and "say that again" **[built]**; a text or SMS alternative and interpreter access are planned (B-21); the admin console must meet WCAG 2.2 AA (B-18).
+- **Accessibility:** slower-speech endpointing and "say that again" **[built]**; a text or SMS alternative and interpreter access are planned; the staff website must meet WCAG 2.2 AA.
 
 ## 9. Scalability and deployment
 
 - **Stateless workers:** call state lives in the orchestrator for one call; durable state lives in Postgres. Each worker holds about 20 concurrent calls (I/O bound).
 - **Queue-based scheduling:** Postgres `SKIP LOCKED` leasing up to about 50 jobs per second, then SQS.
 - **Per-tenant isolation:** `tenant_id` on every row with row-level security, per-tenant KMS keys, and per-tenant rate limits and caller IDs.
-- **Releases:** blue-green for the API; canary for dialogue and safety changes (5% of calls for 24 h), with automatic rollback on any eval-gate regression. Feature flags for auto-booking and clinical KB answers (B-19).
+- **Releases:** blue-green for the API; canary for dialogue and safety changes (5% of calls for 24 h), with automatic rollback on any eval-gate regression. Feature flags for auto-booking and clinical KB answers.
 - **SLOs:** P1 handover started within 30 s of the red flag (99.9%); API availability 99.9%. Turn latency is measured **at the listener side from recorded call audio**, because framework metrics understated the caller's wait by 9–22% in the only independent study (arXiv 2611.19118). The target is p50 ≤ 1.5 s and p95 ≤ 2.5 s for **turns without tool calls**. Tool turns, which add about 0.9–1.1 s, are reported separately and covered by a spoken filler ("one moment while I check").
 - **Turn-taking:** replace the proof of concept's fixed 500/1000 ms endpointer with a model-based end-of-turn detector (LiveKit turn detector or Pipecat Smart Turn) and backchannel-aware interruption handling. Read back consent, DOB, the booking slot and opt-out, because in testing an "ok" spoken over the agent was taken as agreement in 2–3 of 15 calls.
 - **Capacity (assumptions):** 50,000 patients a month × 3 follow-ups × 1.6 attempts = 240,000 dial attempts a month, about 1,100 per working-day hour at peak. With 3-minute answered calls and 40% answered, that is about 15 concurrent calls on average and 60 at peak, so 3–4 workers plus headroom.

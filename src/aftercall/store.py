@@ -59,6 +59,7 @@ class Store:
                                     connect_args={"check_same_thread": False}) if memory else create_engine(url)
         meta.create_all(self.engine)  # shortcut: create_all, no migrations; add Alembic before the schema changes
 
+    # Save the call
     def save_call(self, patient_ref: str, result: CallResult) -> None:
         row = {"patient_ref": patient_ref, "result": result.model_dump_json(), "updated_at": datetime.now(UTC)}
         with self.engine.begin() as db:
@@ -77,6 +78,7 @@ class Store:
                               .order_by(calls_t.c.updated_at.desc())).all()
         return [(str(ref), CallResult.model_validate_json(str(js))) for ref, js in rows]
 
+    # Staff take it
     def claim(self, call_id: str, staff_name: str) -> None:
         try:
             with self.engine.begin() as db:
@@ -88,6 +90,7 @@ class Store:
         with self.engine.connect() as db:
             return {r.call_id: {"staff_name": r.staff_name, "at": _utc(r.at)} for r in db.execute(select(claims_t))}
 
+    # Log who looked
     def audit(self, action: str, patient_ref: str | None, **detail: Any) -> None:
         with self.engine.begin() as db:
             db.execute(insert(audit_t).values(action=action, patient_ref=patient_ref, at=datetime.now(UTC),

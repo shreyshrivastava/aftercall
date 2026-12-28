@@ -1,4 +1,4 @@
-"""AfterCall public API: Emma handoffs, follow-up plans, call outcomes, data subject requests."""
+"""The main API: plans calls, records results and handles patient data requests."""
 
 import os
 from datetime import UTC, datetime
@@ -94,7 +94,7 @@ def create_app(scheduler: Scheduler | None = None, calls: list[tuple[str, CallRe
 
     @app.delete("/patients/{patient_ref}/followups", dependencies=staff)
     def erase(patient_ref: str) -> dict[str, Any]:
-        """Erasure/objection path: stops processing. Clinical record retention still applies (REVIEW_NEEDED)."""
+        """Erasure/objection path: stops processing. Record retention still applies (see the sign-off checklist)."""
         return opt_out(patient_ref)
 
     if calls is None and os.environ.get("CONSOLE_DEMO") == "1":

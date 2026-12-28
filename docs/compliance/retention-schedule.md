@@ -1,4 +1,4 @@
-# Retention schedule (draft — R-09)
+# Retention schedule (draft: R-09)
 
 Periods are placeholders and nothing deletes records automatically yet. Each must be checked against the NHS Records Management Code of Practice 2021 retention schedule by the records manager.
 

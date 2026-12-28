@@ -1,4 +1,4 @@
-# Hazard log (DCB0129) — draft
+# Hazard log (DCB0129): draft
 
 Clinical Safety Officer: **[to be named — role placeholder]**. Risk = severity × likelihood (1–5 scales from the DCB0129 guidance). All entries are pending CSO review (R-11).
 

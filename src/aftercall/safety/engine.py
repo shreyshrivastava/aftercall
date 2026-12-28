@@ -1,4 +1,4 @@
-"""Safety engine: deterministic red-flag rules + LLM classifier, run on every turn. Rules override the LLM."""
+"""Looks for danger in everything the patient says. The AI can raise a risk but never lower one."""
 
 import json
 import re
@@ -84,6 +84,7 @@ class SafetyVerdict(BaseModel):
     llm_risk: Risk
 
 
+# Check danger words
 def rule_check(text: str) -> Risk:
     hits = [r for rules in (RULES, LOOSE_RULES) for r, pat in rules.items() if pat.search(text)]
     return max(hits, key=_SEVERITY.index, default=Risk.NONE)
@@ -101,6 +102,7 @@ class RuleBasedSafetyLLM:
         return json.dumps({"risk": "none"})
 
 
+# Ask the AI
 def _llm_check(llm: LLMProvider, text: str) -> Risk:
     try:
         return _ClassifierOut.model_validate_json(llm.complete_json(CLASSIFIER_PROMPT, text)).risk
@@ -108,6 +110,7 @@ def _llm_check(llm: LLMProvider, text: str) -> Risk:
         return Risk.NONE  # rules still apply; a broken classifier never lowers safety
 
 
+# Combine both checks
 def classify(llm: LLMProvider, text: str) -> SafetyVerdict:
     rule = rule_check(text)
     llm_risk = _llm_check(llm, text)

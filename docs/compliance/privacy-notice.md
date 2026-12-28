@@ -1,4 +1,4 @@
-# Privacy notice — patient-facing draft (R-21)
+# Privacy notice: patient-facing draft (R-21)
 
 **Follow-up calls from [Practice name]**
 
