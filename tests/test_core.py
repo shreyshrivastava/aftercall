@@ -2,14 +2,14 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from patientflow.dialogue.machine import ALLOWED, IllegalTransition, State, StateMachine
-from patientflow.identity import Claimed, nhs_number_valid, verify
-from patientflow.log import redact
-from patientflow.nlu.intent import Intent, IntentResult, RuleBasedLLM, recognise
-from patientflow.retention import purge
-from patientflow.safety.engine import Risk, RuleBasedSafetyLLM, classify, rule_check
-from patientflow.scheduler.planner import UK, PlanConfig, Scheduler, in_window, job_id, next_allowed
-from patientflow.synthetic import PATIENTS
+from aftercall.dialogue.machine import ALLOWED, IllegalTransition, State, StateMachine
+from aftercall.identity import Claimed, nhs_number_valid, verify
+from aftercall.log import redact
+from aftercall.nlu.intent import Intent, IntentResult, RuleBasedLLM, recognise
+from aftercall.retention import purge
+from aftercall.safety.engine import Risk, RuleBasedSafetyLLM, classify, rule_check
+from aftercall.scheduler.planner import UK, PlanConfig, Scheduler, in_window, job_id, next_allowed
+from aftercall.synthetic import PATIENTS
 
 P1 = PATIENTS["PT-0001"]
 

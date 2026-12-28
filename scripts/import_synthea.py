@@ -1,7 +1,7 @@
 """Convert a Synthea CSV sample (synthetic, Apache-2.0) into UK-format test patients.
 
 Usage: python scripts/import_synthea.py <dir with patients.csv and encounters.csv>
-Writes src/patientflow/data/synthea_patients.json. Only synthetic data goes in: names are Synthea's,
+Writes src/aftercall/data/synthea_patients.json. Only synthetic data goes in: names are Synthea's,
 NHS numbers are in the 999 test range, phones in Ofcom's 07700 900xxx drama range."""
 
 import csv
@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-OUT = Path(__file__).parents[1] / "src/patientflow/data/synthea_patients.json"
+OUT = Path(__file__).parents[1] / "src/aftercall/data/synthea_patients.json"
 VISITS = {"ambulatory", "outpatient", "wellness", "urgentcare"}
 
 

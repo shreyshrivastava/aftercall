@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from patientflow.api.app import create_app
+from aftercall.api.app import create_app
 
 STAFF = {"Authorization": "Bearer t"}
 
@@ -20,7 +20,7 @@ def db_url(request: pytest.FixtureRequest, tmp_path: Path) -> str:
         pytest.skip("set TEST_DATABASE_URL to run against Postgres")
     from sqlalchemy import create_engine
 
-    from patientflow.store import meta
+    from aftercall.store import meta
     meta.drop_all(create_engine(url))
     return url
 

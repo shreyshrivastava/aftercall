@@ -1,92 +1,121 @@
-# PatientFlow AI (working name)
+# AfterCall
 
-A downstream follow-up voice assistant for Quantum Loop AI. After the upstream agent, Emma, finishes the first call, PatientFlow:
-- places scheduled follow-up calls and retries when nobody answers,
-- verifies identity before saying anything personal,
-- checks in using approved scripts,
-- books or reschedules appointments through a mock EHR,
-- hands over to a human when anything looks risky.
+AfterCall rings patients after a GP appointment and asks how they're getting on. It can book another appointment, answer simple questions from approved text, and pass anything worrying to the practice team.
 
-> **Prototype. Synthetic data only. Not safe for live use:** hazard H-01 is open. See `docs/compliance/clinical-safety-case.md`.
+I built it as an independent proof of concept, to pick up where an AI receptionist such as QuantumLoopAI's EMMA leaves off. It isn't affiliated with QuantumLoopAI or the NHS.
 
-## Setup
-Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
-```bash
-uv sync --python 3.12
-```
-
-## Run
-| Command | What it does |
-|---|---|
-| `make demo` | Single-command demo: Emma handoff → no-answer retry → verified call with a reschedule → emergency handover → failed verification. Writes `docs/demo-transcript.md` |
-| `make evals` | Eval gates → `evals/reports/latest.md` and `latest.html`; exits non-zero on failure |
-| `make check` | Lint, `mypy --strict`, tests with the ≥90% coverage gate, then evals (this is what CI runs) |
-| `make console-api` then `make console` | Staff console at http://localhost:3000 (handover queue, calls, transcripts) against the API seeded with the 27 synthetic scenario calls. Needs Node 22+; run `npm ci` in `console/` first. Design rules: `DESIGN.md` |
-| `make console-check` | Console typecheck, lint, then Playwright end-to-end tests with an axe WCAG 2.2 AA check on every page |
-| `make api` / `make mock` | Run the PatientFlow API (:8000) or the mock EHR (:8001) |
-| `docker compose up` | Same two services in containers (Dockerfile written but not yet built or tested) |
+> **Not for real patients.** Every patient here is made up, and no clinician has approved the safety scripts.
 
 ## Architecture
+
+![Five layers, top to bottom. Patient: web or phone call. Speech: voice to text and back. Decide: safety, understanding, next step. Act: identity, booking, answers, handover. Staff: database and staff console. The reply is spoken back to the patient.](docs/architecture.svg)
+
+Qwen, the language model, works out what the patient means. Ordinary code picks every reply and makes every booking.
+
+### One turn of a call
+
+1. Speech recognition turns the patient's voice into text. That's Whisper on the web page and Twilio on the phone.
+2. Fixed rules and Qwen both check for an emergency. If either finds one, the patient hears the 999, 111 or crisis script straight away.
+3. Otherwise Qwen returns the request as structured data. When it isn't confident, AfterCall asks the patient to say it another way.
+4. A state machine picks the next step. Nothing personal is said until two of the patient's details match.
+5. Code then books the slot, reads out approved text or creates a handover for staff.
+6. The patient hears the scripted reply, and staff can see the call in the console.
+
+## Try it
+
+You need an Apple Silicon Mac, Python 3.12, [uv](https://docs.astral.sh/uv/), Node 22+, Chrome and [Ollama](https://ollama.com).
+
+```bash
+ollama pull qwen3:8b
+uv sync --python 3.12
+npm ci --prefix console
 ```
-src/patientflow/
-  voice/       simulated streaming STT/TTS, endpointing, barge-in, Twilio-shaped telephony
-  dialogue/    state machine (machine.py) + orchestrator (agent.py)
-  nlu/         schema-validated intents, confidence threshold, LLMProvider interface
-  safety/      red-flag rules + classifier (rules override), emergency/111/crisis scripts
-  rag/         approved, in-date knowledge only; cites source IDs or refuses
-  tools/       tool gateway: timeouts, keyed retries with jitter, circuit breaker
-  scheduler/   day 1/3/7 plans, 08:00–20:00 UK window, bank holidays, caps, opt-out
-  handover/    summaries of 150 words or fewer, P1–P3 priority, SLA timers
-  api/         /console/* (staff read model, bearer token), /handoffs, /followup-plans, /patients/{id}/followups, /calls/{id}/outcome, export, erasure
-console/       Next.js staff console (server-rendered; token never reaches the browser)
-mock_api/      fault-injecting FHIR-style EHR + openapi.json
-knowledge/     synthetic KB with owner, version, review date, source ID
-evals/         scenarios, safety corpora, intent set, runner, reports
-docs/          system-design.md, adr/, compliance/
-```
-Full design: [docs/system-design.md](docs/system-design.md). Decisions: [docs/adr/](docs/adr/).
 
-## Production path
-1. Real LLM adapters behind `LLMProvider` (UK/EEA hosting, zero retention), then re-run the evals with a clinician-authored safety corpus (B-15, H-01).
-2. LiveKit Agents + a UK SIP trunk or Twilio replace the simulated voice classes (ADR-003). Re-measure latency on real calls.
-3. Postgres + pgvector, durable queue, worker processes (B-17); KMS, secret manager, RBAC, admin console (B-18, B-20).
-4. Sign-offs in `REVIEW_NEEDED.md`: DPIA, CSO, Caldicott, MHRA qualification, DTAC/DSPT.
-
-## Name ideas
-"PatientFlow" is a working name. Candidates below. **None has had a trademark or domain check** (R-22). Avoid "NHS" in the name, and avoid clinical-sounding names that imply diagnosis.
-
-| Name | Why it fits |
+| Command | What you get |
 |---|---|
-| **Aftercall** | Says exactly what it does: the call after Emma's call |
-| **Relay** | A handoff from Emma, then on to a human. Pairs well with an Emma brand family |
-| **Tether** | Keeps patients connected between appointments |
-| **Kindred** | Warm and human; suits check-ins |
-| **Waypoint** | The follow-up checkpoints on day 1, 3 and 7 |
-| **Nora** | A persona name to pair with Emma (Emma books, Nora follows up) |
-| **Onward** | Moves the patient on to the next step or the right person |
-| **CareLoop** | Ties to the Quantum Loop brand: closing the loop after care |
+| `make voice` | A voice call at http://localhost:8000/voice (open it in Chrome) |
+| `make console` | The staff console at http://localhost:3000, while `make voice` is running |
+| `make demo` | A follow-up story as text, from handoff to emergency. No AI model or keys needed |
+| `make check` | Every backend check that runs on GitHub |
 
-## Real phone calls (Twilio)
+The first voice call downloads the Whisper model (about 3 GB). Without an Azure key, the page uses the browser's voice.
 
-Twilio handles the phone line, speech-to-text and text-to-speech; AfterCall answers each turn via webhook.
+The [demo guide](docs/DEMO.md) has a five-minute script. Phone calls, Azure voice and Postgres are covered in [setup](docs/SETUP.md).
 
-1. Create a Twilio account and buy a UK number (trial accounts can only call your verified number).
-2. `make api` then `ngrok http 8000`, and copy the https URL.
-3. Export `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (your Twilio number) and `PUBLIC_URL` (the ngrok URL) in the shell running both.
-4. `make call TO=+447...` (your own phone). Answer as synthetic patient PT-0001.
+## Where it fits
 
-Requests without a valid Twilio signature are rejected. Call only your own phone: patients are synthetic.
+| Product | What it does | What it means for AfterCall |
+|---|---|---|
+| [EMMA](https://www.quantumloopai.com/helpdesk/who-is-emma) (QuantumLoopAI) | Answers calls to GP surgeries, collects requests and books routine appointments | AfterCall starts where that first call ends |
+| [MARIA](https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-15/documents/725005/870623262096397-service-definition-document-2026-01-30-1453.pdf) (QuantumLoopAI) | Outbound reminders, recalls and vaccination campaigns. The company says outbound calling is [in beta](https://www.quantumloopai.com/helpdesk/who-is-emma) | AfterCall focuses on something narrower: checking on a patient after care |
+| [Dora](https://www.dovepress.com/evaluation-of-routine-clinical-deployment-of-an-autonomous-artificial--peer-reviewed-fulltext-article-OPTH) (Ufonia) | Follow-up calls after cataract surgery in NHS hospitals. When it found no concerns, that was right 99.5% of the time (763 of 767) | Follow-up calls can work in the NHS, if they lean towards caution and are properly studied |
+| [Hippocratic AI](https://hippocraticai.com/ai-agents-that-call-your-patients) | Patient calls in the US, including after hospital discharge, with a nurse available | A person should always be easy to reach |
 
-## Storage and running more than one server
+*Checked on 28 December 2026, from each company's own pages and one published study.*
 
-Call results, handover claims and the audit log are kept in a database (`src/patientflow/store.py`), so any
-number of API servers can share them and a restart loses nothing.
+## Safety choices
 
-- **`DATABASE_URL` unset:** an in-memory SQLite database. Fine for tests and a one-process demo; gone on restart.
-- **Postgres:** `make db` starts one in Docker, then
-  `export DATABASE_URL=postgresql+psycopg://postgres:devpw@localhost:55432/postgres` before `make voice`.
-- A handover can only be claimed once, even when two staff click Claim on different servers at the same moment.
-- Run the shared-database test against Postgres with `TEST_DATABASE_URL=<that url> uv run pytest tests/test_store.py`.
+- The emergency rules always apply. Qwen can raise a risk but never lower one.
+- If a message looks safe, each sentence is checked again on its own. A made-up "system note" can't hide a symptom in another sentence.
+- Patients give two matching details before they hear anything personal. After two failed tries the call ends, and nothing is revealed.
+- Identity, bookings and opting out are read back and need a clear yes.
+- Medical questions get approved, in-date text. If there isn't any, AfterCall says it can't answer and asks staff to call back.
+- Patients can ask for a person at any time. Staff get a priority, a summary and a time limit.
 
-Still per process: a call that is in progress (its conversation state), the follow-up scheduler and
-idempotency keys. Until those move to Redis, route each phone call to one server (sticky sessions).
+## Results
+
+Run on 28 December 2026 with Qwen3 8B on a laptop. [Full report](evals/reports/qwen3-8b-2026-12-28.md).
+
+| Check | Result |
+|---|---|
+| Emergencies caught, main set | 90 of 90 |
+| Emergencies caught, new wording the rules weren't tuned on | **19 of 20** with Qwen, 5 of 20 with offline rules only |
+| False alarms | 0 of 30 |
+| Understood what the patient wanted | 57 of 58 |
+| Test conversations that ended correctly | 27 of 27 |
+| Duplicate bookings in 1,000 runs with forced faults | 0 |
+| Typical reply time (target 1.5 s) | **2.3 s, missed** |
+
+The test sets are small and I wrote them myself, so a clinician needs to write their own before any pilot. Reply time comes from a simulation that includes real Qwen timings, not from phone calls. The one emergency Qwen missed was "I can't stay awake".
+
+## Known limits
+
+- The booking diary is a mock, and it offers bank holidays.
+- The call ends after one booking.
+- "No, that's all, thank you" can be mistaken for opting out.
+- An attack inside the same sentence as a symptom can still get through.
+- I haven't properly tested accents, speech difficulties or noisy phone lines.
+- It only speaks English.
+- A call in progress is lost if the server restarts.
+
+## Before a real pilot
+
+It would need a test set written by clinicians, a signed safety case (DCB0129) and a medical device assessment before anything else.
+
+Replies are too slow today. I'd move to a hosted model in the UK and stream the audio live, so patients can interrupt naturally. Bookings would go through IM1 or GP Connect, and handovers would land in the tools the practice already uses.
+
+I'd also test it with people of different ages, with different accents and with speech difficulties, and give anyone it doesn't work for a quick route to a person.
+
+## Project layout
+
+```
+src/aftercall/
+  dialogue/    conversation: next step (machine.py), agent (agent.py), wording (scripts.py)
+  safety/      emergency rules, AI check and safety scripts
+  nlu/         what the patient wants, and the connection to Qwen
+  identity.py  who the patient is
+  tools/       booking, with retries and protection against duplicates
+  rag/         approved answers only
+  handover/    priority, summary and time limit for staff
+  scheduler/   when to call: days 1, 3 and 7, in UK calling hours
+  voice/       web calls, Twilio phone calls, Azure voice
+  api/         API and staff console data
+console/       staff website (Next.js)
+knowledge/     the approved answers
+evals/         test conversations, safety sets and reports
+docs/          design, decisions and compliance drafts
+```
+
+Built with Python, FastAPI, Qwen3 8B (Ollama), Whisper, Azure Speech, Twilio, SQLAlchemy, Next.js and TypeScript.
+
+More detail: [system design](docs/system-design.md) · [decisions](docs/adr/) · [safety case draft](docs/compliance/clinical-safety-case.md) · [what still needs sign-off](docs/REVIEW_NEEDED.md)

@@ -74,7 +74,7 @@ licence; do not add it. Numbers in tables and timers use `font-variant-numeric: 
 - **EmptyState** — one sentence saying what will appear here and why it's empty ("No one is waiting for a human.").
 - **Sidebar** — `--color-sidebar`, 240 px, sticky, ≥ 1024 px; collapses to a top bar below. "AC" mark +
   "AfterCall" in white 700; nav as a vertical list, current page white/15 fill, bold and `aria-current="page"`;
-  prototype notice at the bottom. Skip link to `#main` is the first focusable element.
+  proof of concept notice at the bottom. Skip link to `#main` is the first focusable element.
 - **Handover row** — 4 px left rail in the priority colour (transparent once claimed); unclaimed P1 rows on P1 tint;
   claimed rows muted.
 - **Waiting summary** — the overview leads with one number (people waiting for a human) and P1/P2/P3 tiles
@@ -91,7 +91,7 @@ licence; do not add it. Numbers in tables and timers use `font-variant-numeric: 
 
 - Do sort queues by urgency (priority, then due time). The most urgent item is always first.
 - Do quote the patient verbatim in handovers; label AI-written text as "Summary written by AfterCall".
-- Do show synthetic-data and prototype status in the footer on every page.
+- Do show synthetic-data and proof of concept status in the footer on every page.
 - Don't show a patient's details on a list beyond name, NHS-number last 3 digits and reason.
 - Don't use colour as the only signal, icons without text, toasts for anything that matters, or auto-refresh
   that moves the row under the cursor.

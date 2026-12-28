@@ -10,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from patientflow.synthetic import PATIENTS
+from aftercall.synthetic import PATIENTS
 
 
 class Faults(BaseModel):
@@ -39,7 +39,7 @@ class EscalationIn(BaseModel):
 
 
 def create_app(faults: Faults | None = None, n_slots: int = 20, start: datetime | None = None) -> FastAPI:
-    app = FastAPI(title="PatientFlow Mock Healthcare API", version="0.1.0")
+    app = FastAPI(title="AfterCall Mock Healthcare API", version="0.1.0")
     f = faults or Faults()
     rng = random.Random(f.seed)
     base = start or datetime(2026, 12, 7, 9, 0, tzinfo=UTC)  # fixed default keeps tests repeatable

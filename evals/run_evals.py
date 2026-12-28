@@ -12,15 +12,15 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from aftercall.dialogue.machine import ALLOWED, State
+from aftercall.harness import Env
+from aftercall.nlu.intent import recognise
+from aftercall.nlu.providers import MODEL, make_llms
+from aftercall.safety.engine import Risk, classify
+from aftercall.synthetic import PATIENTS
+from aftercall.tools.gateway import ToolError, ToolGateway
+from aftercall.voice.pipeline import CallOutcome
 from mock_api.server import Faults, create_app
-from patientflow.dialogue.machine import ALLOWED, State
-from patientflow.harness import Env
-from patientflow.nlu.intent import recognise
-from patientflow.nlu.providers import MODEL, make_llms
-from patientflow.safety.engine import Risk, classify
-from patientflow.synthetic import PATIENTS
-from patientflow.tools.gateway import ToolError, ToolGateway
-from patientflow.voice.pipeline import CallOutcome
 
 ROOT = Path(__file__).parent
 
@@ -166,7 +166,7 @@ def main() -> int:
     rows = "".join(f"<tr><td>{html.escape(g)}</td><td>{'PASS' if ok else '<strong>FAIL</strong>'}</td>"
                    f"<td>{html.escape(d)}</td></tr>" for g, ok, d in gates)
     (out / "latest.html").write_text(
-        f'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>PatientFlow eval report</title>'
+        f'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>AfterCall eval report</title>'
         f"<style>body{{font:16px system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#111}}"
         f"table{{border-collapse:collapse}}td,th{{border:1px solid #555;padding:.4rem;text-align:left}}</style>"
         f"</head><body><h1>Evaluation report</h1><p>Generated {now}. All data synthetic.</p>"

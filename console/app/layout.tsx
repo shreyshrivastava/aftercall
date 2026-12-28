@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
           <p className="hidden px-6 py-6 text-sm text-white/80 lg:mt-auto lg:block">
-            Prototype. Not for clinical use.
+            Proof of concept. Not for clinical use.
           </p>
         </header>
         <div className="flex min-h-full min-w-0 flex-col">
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <footer className="border-t border-border bg-surface lg:hidden">
-            <p className="px-6 py-4 text-sm text-muted">Prototype. Not for clinical use.</p>
+            <p className="px-6 py-4 text-sm text-muted">Proof of concept. Not for clinical use.</p>
           </footer>
         </div>
       </body>

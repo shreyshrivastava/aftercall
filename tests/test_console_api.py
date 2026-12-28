@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from patientflow.api.app import create_app
-from patientflow.harness import demo_calls
+from aftercall.api.app import create_app
+from aftercall.harness import demo_calls
 
 H = {"Authorization": "Bearer t0ken"}
 

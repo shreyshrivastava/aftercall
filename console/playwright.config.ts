@@ -8,7 +8,7 @@ export default defineConfig({
   use: { baseURL: "http://localhost:3100", channel: process.env.CI ? undefined : "chrome" },
   webServer: [
     {
-      command: "uv run uvicorn patientflow.api.app:create_app --factory --port 8100",
+      command: "uv run uvicorn aftercall.api.app:create_app --factory --port 8100",
       cwd: "..",
       url: "http://localhost:8100/docs",
       env: { CONSOLE_DEMO: "1", CONSOLE_TOKEN: TOKEN, PYTHONPATH: "src:." },
