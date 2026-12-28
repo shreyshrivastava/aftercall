@@ -11,3 +11,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: eval-report, path: evals/reports/}
+  console:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: console}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen --python 3.12
+        working-directory: .
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: console/package-lock.json}
+      - run: npm ci
+      - run: npx next typegen && npx tsc --noEmit
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test   # builds, starts API + console, e2e + axe WCAG 2.2 AA

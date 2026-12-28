@@ -6,18 +6,18 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from aftercall.api.app import create_app as create_api
+from aftercall.dialogue.machine import State
+from aftercall.handover.service import HandoverSummary, Priority, make_ticket
+from aftercall.harness import Env
+from aftercall.identity import parse_identity
+from aftercall.safety.engine import Risk
+from aftercall.tools.gateway import Slot, ToolError, ToolGateway
+from aftercall.tools.im1 import Im1Adapter
+from aftercall.tools.resilience import CircuitBreaker, CircuitOpen, TransientError, retry
+from aftercall.voice.pipeline import SimulatedTelephony, end_of_turn_silence_ms, is_backchannel
 from evals.run_evals import chaos_eval, run_scenarios
 from mock_api.server import Faults, create_app
-from patientflow.api.app import create_app as create_api
-from patientflow.dialogue.agent import parse_identity
-from patientflow.dialogue.machine import State
-from patientflow.handover.service import HandoverSummary, Priority, make_ticket
-from patientflow.harness import Env
-from patientflow.safety.engine import Risk
-from patientflow.tools.gateway import Slot, ToolError, ToolGateway
-from patientflow.tools.im1 import Im1Adapter
-from patientflow.tools.resilience import CircuitBreaker, CircuitOpen, TransientError, retry
-from patientflow.voice.pipeline import SimulatedTelephony, end_of_turn_silence_ms, is_backchannel
 
 ID_LINE = "My name is Testy McTestface, born 1st January 1970"
 
@@ -191,7 +191,7 @@ def test_unclear_readback_twice_is_treated_as_no() -> None:
 def test_consent_backchannel_does_not_interrupt_or_consent() -> None:
     a = Env().agent()
     r = a.run([ID_LINE, "yes", "ok"], barge_in={2: 1})
-    consent_prompt = next(t for t in r.turns if t.text.startswith("Thank you. This call"))
+    consent_prompt = next(t for t in r.turns if t.text.startswith("Lovely, thanks. Just so you know"))
     assert not consent_prompt.interrupted
     assert all(b is not State.PURPOSE_DISCLOSURE for _, b, _ in r.transitions)
 
@@ -240,3 +240,9 @@ def test_call_runs_against_im1_adapter() -> None:
     a.tools = Im1Adapter(client)
     r = a.run([ID_LINE, "yes", "yes", "can I rearrange for Tuesday", "yes"])
     assert r.booking and r.booking["slot_id"] == "SL-9"
+
+
+def test_no_with_another_day_offers_that_day() -> None:
+    r = Env().agent(offline=True).run(["My name is Testy McTestface, born 1 January 1970", "yes", "yes",
+                                       "Can I move my appointment?", "No, can you do Wednesday?", "yes"])
+    assert "Wednesday" in r.turns[-1].text and r.booking

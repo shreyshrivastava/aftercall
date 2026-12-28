@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Tokens: see DESIGN.md at the repo root. Add a token there before adding one here. */
+@theme {
+  --color-page: #f0f4f5;
+  --color-surface: #ffffff;
+  --color-border: #d8dde0;
+  --color-ink: #212b32;
+  --color-muted: #4c6272;
+  --color-brand: #005eb8;
+  --color-brand-dark: #003087;
+  --color-focus: #ffeb3b;
+  --color-p1: #d5281b;
+  --color-p2: #ed8b00;
+  --color-p3: #4c6272;
+  --color-ok: #007f3b;
+  --color-agent: #e8f1fa;
+  --color-patient: #ffffff;
+  --color-p1-tint: #fbeae8; /* P1 row and red-flag background; ink on it 13:1 */
+  --color-sidebar: #002a6e; /* brand-dark, a step deeper; white on it 14:1 */
+  --radius-card: 8px;
+  --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+a,
+button,
+input,
+summary {
+  &:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 0;
+    background: var(--color-focus);
+    color: var(--color-ink);
+  }
+}

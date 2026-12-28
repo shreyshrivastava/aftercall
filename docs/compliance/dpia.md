@@ -3,7 +3,7 @@
 DRAFT for DPO review (R-02). Not legal advice. A completed and signed DPIA must exist before any live data is used.
 
 ## 1. Processing
-Outbound AI follow-up calls to patients after an upstream (Emma) interaction: a check-in using approved scripts, appointment changes, and escalation to humans. Data: pseudonymised patient reference, phone number, name and DOB (verification only, compared and not stored by PatientFlow), call audio (transient), transcript turns, consent and opt-out, escalation summaries. Health data is special category data (Art. 9).
+Outbound AI follow-up calls to patients after an upstream (Emma) interaction: a check-in using approved scripts, appointment changes, and escalation to humans. Data: pseudonymised patient reference, phone number, name and DOB (verification only, compared and not stored by AfterCall), call audio (transient), transcript turns, consent and opt-out, escalation summaries. Health data is special category data (Art. 9).
 
 ## 2. Lawful basis (R-01, to confirm)
 - Art. 6(1)(e) public task (NHS-commissioned providers), or Art. 6(1)(f) for private providers. The DPO must decide.
@@ -20,7 +20,7 @@ Outbound AI follow-up calls to patients after an upstream (Emma) interaction: a 
 | Risk | Likelihood | Severity | Mitigation | Residual |
 |---|---|---|---|---|
 | Disclosure to the wrong person | Medium | High | Two identifiers; nothing disclosed on failure; voicemail rule | Low |
-| Missed red flag | **High (prototype)** | High | Rules + classifier; untuned recall 25% → **not acceptable for live use** | **High until H-01 is closed** |
+| Missed red flag | **High (proof of concept)** | High | Rules + classifier; untuned recall 25% → **not acceptable for live use** | **High until H-01 is closed** |
 | Vendor misuse of data | Low | High | Art. 28 contracts, no training, UK/EEA (R-05) | Low |
 | Over-calling or harassment | Low | Medium | Window, caps, immediate opt-out | Low |
 | Breach | Low | High | Encryption, RBAC, audit; breach runbook with ICO notice within 72 h (Art. 33) and DSPT incident report (R-18) | Low |

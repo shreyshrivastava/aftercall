@@ -10,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from patientflow.synthetic import PATIENTS
+from aftercall.synthetic import PATIENTS
 
 
 class Faults(BaseModel):
@@ -38,11 +38,11 @@ class EscalationIn(BaseModel):
     sla_minutes: int
 
 
-def create_app(faults: Faults | None = None, n_slots: int = 20) -> FastAPI:
-    app = FastAPI(title="PatientFlow Mock Healthcare API", version="0.1.0")
+def create_app(faults: Faults | None = None, n_slots: int = 20, start: datetime | None = None) -> FastAPI:
+    app = FastAPI(title="AfterCall Mock Healthcare API", version="0.1.0")
     f = faults or Faults()
     rng = random.Random(f.seed)
-    base = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+    base = start or datetime(2026, 12, 7, 9, 0, tzinfo=UTC)  # fixed default keeps tests repeatable
     times = (base + timedelta(days=d, hours=h) for d in range(10_000) for h in range(8)
              if (base + timedelta(days=d)).weekday() < 5)  # weekday clinic hours 09:00-16:00
     slots = {f"SLOT-{i:03d}": t for i, t in zip(range(n_slots), times, strict=False)}

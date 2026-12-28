@@ -2,9 +2,9 @@ import json
 
 import httpx
 
-from patientflow.nlu.intent import Intent, recognise
-from patientflow.nlu.providers import OpenModelLLM
-from patientflow.safety.engine import Risk, classify
+from aftercall.nlu.intent import Intent, recognise
+from aftercall.nlu.providers import OpenModelLLM
+from aftercall.safety.engine import Risk, classify
 
 
 def _llm(handler):  # type: ignore[no-untyped-def]

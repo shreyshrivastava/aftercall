@@ -1,6 +1,6 @@
 # ADR-001: Architecture and stack
 
-Status: Accepted (prototype) · Date: 2026-12-05
+Status: Accepted (proof of concept) · Date: 2026-12-05
 
 ## Context
 We need a downstream follow-up agent that is testable offline, typed end to end, and can move to production voice vendors later.
@@ -8,7 +8,7 @@ We need a downstream follow-up agent that is testable offline, typed end to end,
 ## Decision
 - Python 3.12, Pydantic v2 at every boundary, FastAPI for the public API and the mock EHR, pytest, ruff, mypy --strict, uv with a lockfile.
 - A single **dialogue orchestrator** with an explicit state machine. It is not a multi-agent system (ADR-006).
-- Every vendor sits behind a small interface: `LLMProvider`, simulated STT/TTS/telephony, `ToolGateway`. The prototype runs fully offline with deterministic stand-ins.
+- Every vendor sits behind a small interface: `LLMProvider`, simulated STT/TTS/telephony, `ToolGateway`. The proof of concept runs fully offline with deterministic stand-ins.
 - Modules: `voice`, `dialogue`, `nlu`, `safety`, `rag`, `tools`, `scheduler`, `handover`, `api`.
 
 ## Consequences

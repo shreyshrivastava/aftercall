@@ -7,13 +7,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from patientflow.api.app import create_app
-from patientflow.dialogue.agent import CallResult
-from patientflow.harness import Env
-from patientflow.synthetic import PATIENTS
-from patientflow.voice.pipeline import CallOutcome
+from aftercall.api.app import create_app
+from aftercall.dialogue.agent import CallResult
+from aftercall.harness import Env
+from aftercall.synthetic import PATIENTS
+from aftercall.voice.pipeline import CallOutcome
 
-out: list[str] = ["# PatientFlow demo transcript\n", "All people, numbers and organisations are synthetic.\n"]
+out: list[str] = ["# AfterCall demo transcript\n", "All people, numbers and organisations are synthetic.\n"]
 
 
 def show(title: str, r: CallResult) -> None:

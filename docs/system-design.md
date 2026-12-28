@@ -1,14 +1,14 @@
-# PatientFlow AI — System Design
+# AfterCall AI — System Design
 
-Working name; see README for naming options. Status: prototype design, 2026-12-05. Items marked **[built]** exist in this repository; everything else is design only.
+Status: proof of concept design, 2026-12-05. Items marked **[built]** exist in this repository; everything else is design only.
 
 ## 1. Context, goals and non-goals
 
-EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient's inbound call, captures the request, and can book or cancel routine appointments. Requests go into EMIS Web, SystmOne, Accurx or eConsult and are reviewed in EMMA Hub. PatientFlow picks up where a request or procedure needs **clinical-pathway follow-up**: it runs scheduled check-ins (day 1/3/7) using approved scripts only, books or reschedules appointments, and hands over to a human whenever risk appears. Generic reminder and recall calls are out of scope, because QuantumLoopAI already sells outbound campaigns and SOPHIA SMS follow-up. Research behind these changes is in [reports/Voice AI agent design system.md](../reports/Voice%20AI%20agent%20design%20system.md), and the decision is ADR-007.
+EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient's inbound call, captures the request, and can book or cancel routine appointments. Requests go into EMIS Web, SystmOne, Accurx or eConsult and are reviewed in EMMA Hub. AfterCall picks up where a request or procedure needs **clinical-pathway follow-up**: it runs scheduled check-ins (day 1/3/7) using approved scripts only, books or reschedules appointments, and hands over to a human whenever risk appears. Generic reminder and recall calls are out of scope, because QuantumLoopAI already sells outbound campaigns and SOPHIA SMS follow-up. Research behind these changes is in [reports/Voice AI agent design system.md](../reports/Voice%20AI%20agent%20design%20system.md), and the decision is ADR-007.
 
 ### Target platform: align with EMMA's estate (ADR-007)
 
-| Concern | Prototype | Production target |
+| Concern | Proof of concept | Production target |
 |---|---|---|
 | Hosting | Local / Docker | **Azure UK South**, with UK West as the paired region, to match EMMA's Azure UK hosting and England data residency |
 | Clinical systems | Mock FHIR-style API | **IM1** to EMIS Web and SystmOne for appointments; **GP Connect / FHIR** for read; Accurx task submission for staff work items |
@@ -26,7 +26,7 @@ EMMA (QuantumLoopAI's AI receptionist for NHS GP surgeries) answers the patient'
 - A human is reachable on every call.
 - Listener-side p50 turn latency under 1.5 s for turns without tool calls (simulated today; must be re-measured on real calls).
 
-**Non-goals:** diagnosis, treatment or medication advice, triage decisions that replace a clinician, marketing, and any real patient data in this prototype.
+**Non-goals:** diagnosis, treatment or medication advice, triage decisions that replace a clinician, marketing, and any real patient data in this proof of concept.
 
 ## 2. High-level architecture
 
@@ -44,7 +44,7 @@ flowchart LR
   subgraph QL[Quantum Loop trust boundary]
     EMMA[EMMA inbound receptionist + ARMS]
     HUB[EMMA Hub - staff console]
-    PF[PatientFlow services]
+    PF[AfterCall services]
     DB[(Postgres + pgvector)]
     Q[[Job queue]]
   end
@@ -100,9 +100,9 @@ flowchart TB
   classDef b stroke-width:3px
 ```
 
-Bold boxes are **[built]** in the prototype. Consent is currently handled inside the orchestrator and scheduler (opt-out, recording notice). The audit service is an in-memory list in the API. The admin console is not built.
+Bold boxes are **[built]** in the proof of concept. Consent is currently handled inside the orchestrator and scheduler (opt-out, recording notice). The audit service is an in-memory list in the API. The admin console is not built.
 
-| Component | Responsibility | Prototype module |
+| Component | Responsibility | Proof of concept module |
 |---|---|---|
 | Voice gateway | Streaming STT/TTS, endpointing (500 ms, or 1000 ms in slow-speech mode), barge-in, telephony adapter | `voice/pipeline.py` |
 | Dialogue orchestrator | Runs the call, enforces the state machine and the verification gate | `dialogue/agent.py`, `dialogue/machine.py` |
@@ -119,7 +119,7 @@ Bold boxes are **[built]** in the prototype. Consent is currently handled inside
 ```mermaid
 sequenceDiagram
   participant E as Emma
-  participant API as PatientFlow API
+  participant API as AfterCall API
   participant S as Scheduler
   participant A as Audit
   E->>API: POST /handoffs {patient_ref, reason} Idempotency-Key: emma-42
@@ -240,7 +240,7 @@ The mock EHR's full generated spec is at `mock_api/openapi.json` **[built]**.
 
 ```yaml
 openapi: 3.1.0
-info: {title: PatientFlow API, version: 0.1.0}
+info: {title: AfterCall API, version: 0.1.0}
 components:
   parameters:
     IdempotencyKey:
@@ -417,7 +417,7 @@ Retention runs as a nightly job using `retention.purge` **[built, placeholder pe
 - **Per-tenant isolation:** `tenant_id` on every row with row-level security, per-tenant KMS keys, and per-tenant rate limits and caller IDs.
 - **Releases:** blue-green for the API; canary for dialogue and safety changes (5% of calls for 24 h), with automatic rollback on any eval-gate regression. Feature flags for auto-booking and clinical KB answers (B-19).
 - **SLOs:** P1 handover started within 30 s of the red flag (99.9%); API availability 99.9%. Turn latency is measured **at the listener side from recorded call audio**, because framework metrics understated the caller's wait by 9–22% in the only independent study (arXiv 2611.19118). The target is p50 ≤ 1.5 s and p95 ≤ 2.5 s for **turns without tool calls**. Tool turns, which add about 0.9–1.1 s, are reported separately and covered by a spoken filler ("one moment while I check").
-- **Turn-taking:** replace the prototype's fixed 500/1000 ms endpointer with a model-based end-of-turn detector (LiveKit turn detector or Pipecat Smart Turn) and backchannel-aware interruption handling. Read back consent, DOB, the booking slot and opt-out, because in testing an "ok" spoken over the agent was taken as agreement in 2–3 of 15 calls.
+- **Turn-taking:** replace the proof of concept's fixed 500/1000 ms endpointer with a model-based end-of-turn detector (LiveKit turn detector or Pipecat Smart Turn) and backchannel-aware interruption handling. Read back consent, DOB, the booking slot and opt-out, because in testing an "ok" spoken over the agent was taken as agreement in 2–3 of 15 calls.
 - **Capacity (assumptions):** 50,000 patients a month × 3 follow-ups × 1.6 attempts = 240,000 dial attempts a month, about 1,100 per working-day hour at peak. With 3-minute answered calls and 40% answered, that is about 15 concurrent calls on average and 60 at peak, so 3–4 workers plus headroom.
 - **Cost per completed call (assumption, re-quote with vendors):** telephony £0.03/min × 3 = £0.09; STT £0.02/min × 1.5 = £0.03; TTS about £0.03; LLM about 6 turns × 1.5k tokens ≈ £0.02; infrastructure about £0.02. Total about **£0.19** per completed call.
 
@@ -432,5 +432,5 @@ Retention runs as a nightly job using `retention.purge` **[built, placeholder pe
 | LLM provider | Single vendor vs provider-agnostic | Provider-agnostic interface with a schema gate | Residency and contract terms may force a switch; the schema gate makes vendors swappable (ADR-002) |
 | Orchestration | Single orchestrator vs multi-agent | Single orchestrator + state machine | Can be enumerated for the safety case (ADR-006) |
 | Callbacks | Real-time warm transfer vs batch callbacks | Warm transfer for P1, tickets for P2/P3 | Emergencies need a human now; routine items batch well |
-| Vector store | pgvector vs managed | pgvector (TF-IDF in the prototype) | One data store, same residency, small corpus (ADR-004) |
+| Vector store | pgvector vs managed | pgvector (TF-IDF in the proof of concept) | One data store, same residency, small corpus (ADR-004) |
 | Tool calls | Synchronous vs event-driven | Synchronous with keys and retries in-call; events for escalations and outcomes | The patient is waiting on the line for a booking; escalations must survive crashes |
