@@ -34,6 +34,10 @@ plugins = ["pydantic.mypy"]
 packages = ["patientflow", "mock_api"]
 mypy_path = "src"
 
+[[tool.mypy.overrides]]
+module = ["mlx_whisper.*"]  # optional voice group, not installed in CI
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]

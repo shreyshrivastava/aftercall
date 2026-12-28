@@ -24,7 +24,7 @@ WHISPER = os.environ.get("WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
 
 def transcribe(audio: bytes, hint: str) -> str:
     """Local Whisper. The hint (the patient we are calling) biases spelling of names it has never seen."""
-    import mlx_whisper  # type: ignore[import-untyped]  # optional 'voice' dependency group, Apple Silicon only
+    import mlx_whisper  # optional 'voice' dependency group, Apple Silicon only
     with tempfile.NamedTemporaryFile(suffix=".webm") as f:
         f.write(audio)
         f.flush()
