@@ -1,4 +1,4 @@
-# PatientFlow AI (working name)
+# aftercall
 
 A downstream follow-up voice assistant for Quantum Loop AI. After the upstream agent, Emma, finishes the first call, PatientFlow:
 - places scheduled follow-up calls and retries when nobody answers,
