@@ -48,16 +48,25 @@ const capAc = document.getElementById("said-ac"), capYou = document.getElementBy
 let callId = null, live = false, typed = null, mic = null, meter = null;
 const speaking = [];
 
-let player = null;
+let player = null, saying = null;  // saying: the reply being read out, null once done or interrupted
 // Azure voice when the server has it: fetch every line at once, play in order. Any failure: browser voice.
 function speak(res) {
+  const me = saying = {};
   const audio = res.azure ? res.say.map(text => post2(`/voice/${callId}/speech`, { text }).catch(() => null)) : [];
   return res.say.reduce((p, text, i) => p.then(async () => {
+    if (saying !== me) return;
     capAc.textContent = text;  // live caption: only what is being said now
     const blob = await audio[i];
-    if (blob && live) return play(blob);
-    if (live) return browserSay(text);
-  }), Promise.resolve());
+    if (saying !== me) return;
+    return blob ? play(blob) : browserSay(text);
+  }), Promise.resolve()).then(() => { if (saying === me) { saying = null; if (live) status.textContent = "Listening…"; } });
+}
+
+// Stop talking now: the caller spoke over us, or the call ended.
+function hush() {
+  saying = null;
+  speechSynthesis.cancel();
+  if (player) { player.pause(); player.onended?.(); }
 }
 
 async function post2(url, body) {
@@ -75,6 +84,7 @@ function play(blob) {
 }
 
 function browserSay(text) {
+  player = null;  // the mic can hear this voice, so listen() won't let it be interrupted
   return new Promise(done => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-GB";
@@ -86,28 +96,40 @@ function browserSay(text) {
   });
 }
 
-// Record one reply: start when the level rises, stop after 1 s of quiet (or 15 s). Typing also answers.
+// Record one reply: start when the level rises, stop after 1 s of quiet (or 15 s).
+// While AfterCall is talking, about 250 ms of real voice interrupts it; a cough or click does not.
 function listen() {
   return new Promise(resolve => {
     let over = false, rec = null, timer = null;
     const done = reply => { if (over) return; over = true; typed = null; clearInterval(timer); if (rec?.state === "recording") rec.stop(); resolve(reply); };
     typed = text => done({ text });  // used by end() to stop listening
-    status.textContent = "Listening…";
+    if (!saying) status.textContent = "Listening…";
     if (!mic) return;
-    const buf = new Float32Array(meter.fftSize), chunks = [];
-    let started = 0, quietSince = 0;
-    rec = new MediaRecorder(mic);
-    rec.ondataavailable = e => chunks.push(e.data);
+    const buf = new Float32Array(meter.fftSize);
+    let started = 0, quietSince = 0, loud = 0, cut = false, chunks;
     timer = setInterval(() => {
       meter.getFloatTimeDomainData(buf);
       const level = Math.sqrt(buf.reduce((a, v) => a + v * v, 0) / buf.length), now = Date.now();
       document.body.style.setProperty("--lvl", Math.min(1, level * 8).toFixed(2));
-      if (!started && level > 0.02) { started = now; chunks.length = 0; rec.start(); status.textContent = "Hearing you…"; capYou.textContent = ""; }
+      if (!started && level > (saying ? 0.03 : 0.02) && (!saying || player)) {
+        started = now; quietSince = loud = 0;
+        const mine = chunks = [];
+        rec = new MediaRecorder(mic);
+        rec.ondataavailable = e => mine.push(e.data);
+        rec.start();
+      }
       if (!started) return;
       quietSince = level > 0.015 ? 0 : quietSince || now;
+      if (saying) {
+        if (level > 0.03) loud++;
+        if (loud >= 5) { cut = true; hush(); }
+        else if (quietSince && now - quietSince > 300) { rec.stop(); started = 0; return; }
+        else return;
+      }
+      if (status.textContent !== "Hearing you…") { status.textContent = "Hearing you…"; capYou.textContent = ""; }
       if ((quietSince && now - quietSince > 1000) || now - started > 15000) {
         clearInterval(timer);
-        rec.onstop = () => { over = true; typed = null; resolve({ audio: new Blob(chunks, { type: rec.mimeType }) }); };
+        rec.onstop = () => { over = true; typed = null; resolve({ cut, audio: new Blob(chunks, { type: rec.mimeType }) }); };
         rec.stop();
       }
     }, 50);
@@ -123,15 +145,18 @@ async function post(url, body) {
 async function loop(res) {
   while (live) {
     status.textContent = "AfterCall is speaking…";
-    await speak(res);
+    const talk = speak(res);
+    if (res.ended || res.must_hear) await talk;
     if (res.ended) break;
     const got = await listen();
     if (!live) break;
     status.textContent = "Thinking…";
     if (got.audio) {
-      const r = await fetch(`/voice/${callId}/audio`, { method: "POST", body: got.audio });
+      const r = await fetch(`/voice/${callId}/audio?cut=${got.cut}`, { method: "POST", body: got.audio });
       if (!r.ok) throw new Error(`server said ${r.status}`);
+      const said = res.say;
       res = await r.json();
+      if (got.cut && !res.say.length) res.say = said;  // only noise or "mm": say it again
       capYou.textContent = res.heard || "…";
     } else {
       res = await post(`/voice/${callId}/turn`, { text: got.text });
@@ -149,8 +174,7 @@ function end(msg) {
   typed?.("");
   mic?.getTracks().forEach(t => t.stop());
   mic = null;
-  speechSynthesis.cancel();
-  if (player) { player.pause(); player.onended?.(); }
+  hush();
   status.textContent = msg;
   go.textContent = "Start call";
   go.classList.remove("live");

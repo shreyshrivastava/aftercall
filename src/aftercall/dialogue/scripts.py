@@ -22,4 +22,5 @@ SYSTEM_FAULT = ("I'm sorry, something's gone wrong on my side. If this is an eme
                 "urgent advice, call NHS 111. Someone from the team will call you back.")
 ANYTHING_ELSE = "Is there anything else, such as your appointment time?"
 GOODBYE = "Thanks for your time today. Take care, bye for now."
+TELL_ME_MORE = "Could you tell me a little more about how you've been?"
 CLARIFY = "Sorry, I didn't quite catch that. Could you say it another way?"

@@ -1,8 +1,10 @@
 """One test per problem found in the December 2026 review. Each fails if its fix is undone."""
 
+import sys
 import threading
 from datetime import UTC, date, datetime, time
 from time import perf_counter
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -300,3 +302,26 @@ def test_crisis_words_after_stop_calling_still_count(said: str) -> None:
     agent.safety_llm = CrisisModel()
     agent.handle(said)
     assert agent.snapshot().handover.priority == "P1"  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize("said", ["You are correct.", "Yes.", "That's right."])
+def test_bare_agreement_does_not_mean_the_patient_is_well(said: str) -> None:
+    r = call(said, "I'm fine thanks")
+    assert any("tell me a little more" in t.text for t in r.turns)
+    assert "good to hear" in r.turns[-1].text  # said only once they tell us
+
+
+def test_agreeing_twice_goes_to_staff() -> None:
+    assert call("yes", "yes").handover is not None
+
+
+def test_noise_is_not_turned_into_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    from aftercall.voice.web import hint_for, transcribe
+    heard = {"segments": [{"text": " My case number is...", "no_speech_prob": 0.45},
+                          {"text": " Yes.", "no_speech_prob": 0.2}]}
+    monkeypatch.setitem(sys.modules, "mlx_whisper", SimpleNamespace(transcribe=lambda *a, **k: heard))
+    assert transcribe(b"x", None) == "Yes."
+    agent = start_call("PT-0004", "C")
+    assert hint_for(agent)
+    agent.sm.verified = True
+    assert hint_for(agent) is None

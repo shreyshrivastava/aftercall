@@ -91,7 +91,7 @@ The test sets are small and I wrote them myself, so a clinician needs to write t
 
 It would need a test set written by clinicians, a signed safety case (DCB0129) and a medical device assessment before anything else.
 
-Replies are too slow today. I'd move to a hosted model in the UK and stream the audio live, so patients can interrupt naturally. Bookings would go through IM1 or GP Connect, and handovers would land in the tools the practice already uses.
+Replies are too slow today. I'd move to a hosted model in the UK and stream the audio live, so replies start sooner. Bookings would go through IM1 or GP Connect, and handovers would land in the tools the practice already uses.
 
 I'd also test it with people of different ages, with different accents and with speech difficulties, and give anyone it doesn't work for a quick route to a person.
 

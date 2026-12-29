@@ -22,6 +22,7 @@ from aftercall.dialogue.machine import State
 from aftercall.log import correlation_id
 from aftercall.store import Store
 from aftercall.voice import azure
+from aftercall.voice.pipeline import is_backchannel
 from aftercall.voice.twilio import record, start_call
 
 PAGE = Path(__file__).parent / "static" / "voice.html"
@@ -29,7 +30,7 @@ WHISPER = os.environ.get("WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
 
 
 # Speech to text
-def transcribe(audio: bytes, hint: str) -> str:
+def transcribe(audio: bytes, hint: str | None) -> str:
     """Local Whisper. The hint (the patient we are calling) biases spelling of names it has never seen."""
     import mlx_whisper  # optional 'voice' dependency group, Apple Silicon only
     with tempfile.NamedTemporaryFile(suffix=".webm") as f:
@@ -37,10 +38,13 @@ def transcribe(audio: bytes, hint: str) -> str:
         f.flush()
         out = mlx_whisper.transcribe(f.name, path_or_hf_repo=WHISPER, language="en", initial_prompt=hint,
                                      condition_on_previous_text=False)
-    return str(out["text"]).strip()
+    # Given only noise, Whisper makes words up (often the hint itself). Measured: speech scores up to 0.2, noise 0.45+.
+    return "".join(s["text"] for s in out["segments"] if s["no_speech_prob"] < 0.4).strip()
 
 
-def hint_for(agent: CallAgent) -> str:
+def hint_for(agent: CallAgent) -> str | None:
+    if agent.sm.verified:
+        return None  # the name is only needed until we know who it is
     # Name only: never hint the DOB or case number, or Whisper could "hear" the answer and pass the check.
     return f"{agent.p.full_name}. My date of birth is... My case number is..."
 
@@ -67,6 +71,7 @@ def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRoute
         say = [t.text for t in agent.turns[start:] if t.speaker == "agent"]
         spoken.setdefault(agent.call_id, set()).update(say)
         return {"azure": azure.configured(), "call_id": agent.call_id, "ended": ended, "state": agent.sm.state,
+                "must_hear": agent.pending == "consent",  # no agreeing to recording before hearing about it
                 "say": say}
 
     @router.get("", response_class=HTMLResponse)
@@ -107,7 +112,7 @@ def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRoute
             record(store, agent, opt_out)
 
     @router.post("/{call_id}/audio")
-    async def audio(call_id: str, request: Request) -> dict[str, object]:
+    async def audio(call_id: str, request: Request, cut: bool = False) -> dict[str, object]:
         enabled()
         agent = calls.get(call_id)
         if agent is None:
@@ -121,6 +126,10 @@ def web_voice_router(store: Store, opt_out: Callable[[str], object]) -> APIRoute
         def hear() -> str:
             with locks[call_id]:
                 heard = transcribe(body, hint_for(agent))
+                if cut and is_backchannel(heard):  # "mm" over AfterCall is not a reply: the page says its line again
+                    return ""
+                if cut and heard:  # staff see that the patient did not hear all of it
+                    agent.turns[-1].interrupted = True
                 if heard:
                     agent.handle(heard)
                 return heard

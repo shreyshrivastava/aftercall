@@ -17,6 +17,7 @@ from aftercall.dialogue.scripts import (
     GREETING,
     HUMAN_ACK,
     OPT_OUT_ACK,
+    TELL_ME_MORE,
     VERIFY_FAILED,
     VOICEMAIL,
 )
@@ -66,6 +67,9 @@ STOP_CALLS_RE = re.compile(
     r"i (don'?t|do not) want (any more|any|more|these|your)( of these)?( follow[- ]up)? calls|"
     r"take me off (the|your) (call )?list)"
     r"(\W+(again|any ?more|please|now|thanks|thank you))*\W*$", re.I)
+# Only agreement ("You are correct"): says nothing about how the patient is, so it must not end the check-in.
+AGREE_RE = re.compile(
+    r"^(\W*\b(yes|yeah|yep|yup|correct|right|(you('?re| are)|that('?s| is)) (correct|right))\b)+\W*$", re.I)
 QUESTION_RE = re.compile(r"(\?$|^(what|when|where|how|why|who|can i|should i|do i|is it|will)\b)", re.I)
 
 
@@ -271,13 +275,14 @@ class CallAgent:
         if st is State.SCHEDULING and intent.intent is not Intent.CANCEL:  # caller is naming a day or time
             return self._schedule(text), True, True
         # Not understood
-        if intent.intent is Intent.UNKNOWN:
+        agreed = intent.intent is Intent.CONFIRM and bool(AGREE_RE.match(text))
+        if intent.intent is Intent.UNKNOWN or agreed:
             self.low_conf += 1
             if self.low_conf >= 2:
                 self.say("I'm sorry, I'm struggling to understand. I'll ask someone from the team to give you a call.")
                 self._handover("low NLU confidence twice", Risk.NONE, ["two clarification attempts"])
                 return None, False, True
-            return CLARIFY, False, True
+            return TELL_ME_MORE if agreed else CLARIFY, False, True
         if intent.intent is Intent.CANCEL:
             return self._cancel(), True, True
         if intent.intent is Intent.RESCHEDULE or st is State.SCHEDULING:

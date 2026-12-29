@@ -269,3 +269,18 @@ def test_web_page_gets_no_patient_details_before_identity(monkeypatch: pytest.Mo
     monkeypatch.setenv("VOICE_DEMO", "1")
     r = TestClient(create_app()).post("/voice/start?patient=PT-0004").text
     assert "Srivastava" not in r and "143" not in r.replace(r.split('"call_id":"')[1].split('"')[0], "")
+
+
+def test_web_caller_can_interrupt_but_mm_does_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VOICE_DEMO", "1")
+    heard = iter(["mm", "Shrey Srivastava, case number 143", "yes"])
+    monkeypatch.setattr("aftercall.voice.web.transcribe", lambda audio, hint: next(heard))
+    app = create_app()
+    client = TestClient(app)
+    url = f"/voice/{client.post('/voice/start?patient=PT-0004').json()['call_id']}/audio?cut=true"
+    r = client.post(url, content=b"x").json()
+    assert r["say"] == [] and r["heard"] == ""
+    r = client.post(url, content=b"x").json()
+    assert r["say"] and not r["must_hear"]
+    r = client.post(url, content=b"x").json()
+    assert r["must_hear"] and "recorded" in r["say"][0]  # the recording notice always plays in full
